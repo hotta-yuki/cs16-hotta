@@ -879,3 +879,19 @@ RMSE の中央値（test_spec 80 点）:
 
 ### 未解決・注意
 - 200 点モデルを今後の標準とするかはまだ決まっていないため、本文では「200 点で学習し直した結果」としてだけ書いた
+
+## 2026-12-03 — Claude Code（逆推定の最初の結果。本文も書いた）
+
+### やったこと
+- 先生の資料「代理モデルによる逆推定：定式化と検証手順」の 3 章 手順 1・3 を `vscode/surrogate_inverse/` に実装した（コミット 9d7c811）。計画と資料との差分は `vscode/surrogate_inverse/plan.md`
+- test_spec 80 点の FDTD 波形で (p, r = w/p, h) を推定。noisy では h ≥ 0.07 mm の 65 点で誤差の中央値 p 0.008 mm / r 0.005 / h 0.006 mm、h < 0.07 mm の 15 点は p 0.287 mm / r 0.064 / h 0.014 mm で、15 点すべてに競合する別解がある
+- ユーザーの明示の依頼で、`進捗報告/tex/20261203_report.tex`（No. 17）の本文を Claude Code が書き、`build_report.ps1` でビルドした（4 ページ、エラーなし）。11/26 と同じく役割分担（2章）の例外で、ルールを変えたわけではない
+- Notion にも同じ内容と plan.md を載せた（非公開の下書き）: https://app.notion.com/p/42a67fce91ed815d9f96ee0cd143295f
+
+### 相手への依頼
+- 同じレポートを新しく書き起こさないこと。日本語の推敲・構成の手直しは自由にしてかまわない
+
+### 未解決・注意
+- 数値の出典: `vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/` の `noise.txt`、`synthetic_test_spec/summary.txt`、`synthetic_test_spec_nosv/summary.txt`
+- 資料の θ = (p, r, h, φ) のうち φ と、tail wave（資料が研究の中心とする比較）はまだ無い。実験データも資料は 17 体、手元は試験体の範囲で 12 条件
+- GPR の σ の過小評価（11/26 の課題）は未対応のまま Σ_surrogate に使っている

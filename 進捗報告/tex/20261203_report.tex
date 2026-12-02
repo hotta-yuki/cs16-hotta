@@ -1,0 +1,171 @@
+\documentclass{jarticle}
+\usepackage[dvipdfmx]{graphicx}
+\usepackage{amsmath,amssymb}
+\topmargin       -10.0mm
+\oddsidemargin   -0.4mm
+\evensidemargin  -0.4mm
+\headheight       0.0mm
+\headsep          0.0mm
+\footskip        10.0mm
+%
+\textheight     260.0mm
+\textwidth      170.0mm
+%
+\setlength{\parindent}{1zw}
+%
+\usepackage{multirow}
+\usepackage{wrapfig}
+\usepackage{float}
+\makeatletter
+\def \fgcaption{\def \@captype{figure} \caption}
+\def \tbcaption{\def \@captype{table} \caption}
+\makeatother
+\def \figurename{Fig.}
+\def \tablename{Table}
+%
+\def\topfraction{.99}
+\def\bottomfraction{.99}
+\def\textfraction{.01}
+\def\floatpagefraction{.99}
+%
+\pagestyle{empty}
+%
+\begin{document}
+%
+\begin{center}
+ \begin{tabular}{|c|c|c|} \hline
+  \parbox{50mm}{\vspace{1mm} \centering{\Large\bf 2026/12/03}} &
+  \parbox{55mm}{\vspace{1mm} \centering{\Large\bf B4　堀田裕樹}} &
+  \parbox{50mm}{\vspace{1mm} \centering{\Large\bf No.~17}}
+  \\ [2mm] \hline
+%
+  \multicolumn{3}{|c|}{%
+   \parbox{155mm}{\centering\Large\bf
+    \vspace{1mm}
+    サロゲートモデルによる逆推定：合成データでの最適化
+   }
+  }
+  \\ [2mm] \hline\hline
+%
+  \multicolumn{3}{|c|}{%
+   \parbox{155mm}{\large\vspace{1mm}
+%
+    {\Large\bf 今週の進捗要点}
+%
+    \begin{itemize}
+     \item 主成分係数の空間で尤度にもとづく目的関数を定め，学習済みの GPR を使ってきずの形状を推定する手順を実装した
+     \item 答えの分かる FDTD の波形80点に実験と同程度のノイズを加えて推定し，深いきずでは $p$, $r$, $h$ を推定できることを確かめた
+     \item 浅いきず（$h<0.07$~mm）ではピッチ $p$ と幅の比 $r$ が決まらず，同じくらいよく合う別の解が残ることがわかった
+    \end{itemize}
+%
+   }
+  }
+  \\ [2mm] \hline
+ \end{tabular}
+\end{center}
+\par
+
+
+
+\section{逆推定の定式化}
+推定する形状パラメータを $\boldsymbol{\theta}=(p, r, h)$ とした．
+$p$ はピッチ，$r=w/p$ は溝幅 $w$ とピッチの比，$h$ は深さ $d$ である．
+観測の正規化スペクトル $R = D / D_{\mathrm{smooth}}$ を，学習時と同じ主成分分析で $J=17$ 個の係数 $\boldsymbol{c}^{\mathrm{obs}}$ にし，
+GPR が出す係数 $\hat{\boldsymbol{c}}(\boldsymbol{\theta})$ との差から
+\begin{equation}
+ f(\boldsymbol{\theta}) = (\hat{\boldsymbol{c}}(\boldsymbol{\theta}) - \boldsymbol{c}^{\mathrm{obs}})^{T}
+   \Sigma(\boldsymbol{\theta})^{-1} (\hat{\boldsymbol{c}}(\boldsymbol{\theta}) - \boldsymbol{c}^{\mathrm{obs}})
+   + \log\det\Sigma(\boldsymbol{\theta}), \qquad
+ \Sigma(\boldsymbol{\theta}) = \Sigma_{\mathrm{noise}} + \mathrm{diag}\left(\sigma_1^2(\boldsymbol{\theta}), \dots, \sigma_J^2(\boldsymbol{\theta})\right)
+\end{equation}
+を最小にする $\boldsymbol{\theta}$ を推定値とした．
+残差が正規分布に従うとすれば，$f$ は尤度の対数の $-2$ 倍（定数を除く）で，最小化は最尤推定にあたる．
+$\Sigma_{\mathrm{noise}}$ は実験のばらつき，$\sigma_j$ は GPR の予測の標準偏差である．
+$\Sigma$ が $\boldsymbol{\theta}$ によって変わるため $\log\det\Sigma$ の項を入れた．
+この項がないと，GPR の不確かな領域ほど $f$ が小さくなり，推定値がそこへ引き寄せられる．
+
+探索範囲は学習に使った範囲（$p$ 1.10--2.20~mm，$w$ 0.10--0.50~mm，$d$ 0.02--0.32~mm）とし，
+範囲を境界とする準ニュートン法（L-BFGS-B）で解いた．
+局所解に止まるのを避けるため，範囲内に LHS で4000点を取って $f$ を求め，$f$ の小さい50点をそれぞれ初期値として解き，最も $f$ の小さい解を推定値とした．
+はじめは LHS の50点をそのまま初期値にしたが，真値の方が $f$ が小さいのに見つけられない点が80点中3点あったため，このように改めた（改めた後は0点）．
+
+\section{実験のばらつき $\Sigma_{\mathrm{noise}}$}
+実験の18条件それぞれで，きず面の繰り返し測定（10--20本）と平滑面の測定（6本）の全ての組で $R$ を作り，条件内の平均からの差を係数に直した（計1140組）．
+その共分散を $\Sigma_{\mathrm{noise}}$ とした（Ledoit--Wolf の縮小推定，縮小率 0.007）．
+係数どうしの相関は大きく（相関係数の絶対値の中央値 0.33，最大 0.92），対角成分だけでなく全体を使った．
+高次の成分（$j \ge 15$）では，ばらつきの標準偏差が学習データの係数の標準偏差を上回っており，これらの成分はほとんど推定の手がかりにならない．
+
+\section{合成データでの推定}
+試験体の範囲のテストデータ80点（学習に使っていない）の FDTD の波形を観測とみなして推定し，真値と比べた．
+GPR で作った波形を観測に使うと，GPR 自身の誤差が現れず精度を高く見積もってしまうため，FDTD の波形を使った．
+ノイズを加えない場合（noiseless）と，$\Sigma_{\mathrm{noise}}$ に従う正規乱数を係数に加えた場合（noisy）の2通りで行った．
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/parity.png}
+ \caption{真値と推定値（左から $p$, $r$, $h$．上段 noiseless，下段 noisy．▲は最もよい解との $f$ の差が4以内の別の解がある点）}
+ \label{fig:parity}
+\end{figure}
+
+推定値の多くは真値と一致したが，大きく外れる点があり，それらは浅いきずに集中していた．
+深さで分けた誤差を Table~\ref{tab:depth} に示す．
+最もよい解との $f$ の差が4以内（尤度の比で $e^{-2}$ 以内）の別の解を「競合する別解」として数えた．
+
+\begin{table}[H]
+ \centering
+ \caption{深さで分けた推定誤差（noisy，誤差の絶対値の中央値／95\%点）}
+ \label{tab:depth}
+ \begin{tabular}{lcccc} \hline
+  & $p$ [mm] & $r$ & $h$ [mm] & 競合する別解あり \\ \hline
+  $h \ge 0.07$~mm（65点） & 0.008／0.049 & 0.005／0.044 & 0.006／0.023 & 10／65 \\
+  $h < 0.07$~mm（15点）   & 0.287／0.583 & 0.064／0.184 & 0.014／0.038 & 15／15 \\ \hline
+ \end{tabular}
+\end{table}
+
+深いきずでは3つの変数とも推定できた．
+浅いきずでは $h$ は比較的よく推定できたが，$p$ と $r$ は大きく外れ，15点すべてに競合する別解があった．
+Fig.~\ref{fig:landscape} に，真値を通る断面での $f$ の分布を示す．
+誤差が中央値の点（上段）では $f$ の谷が1つで狭いのに対し，誤差が最大の浅い点（下段）では $(p, r)$ の面に同じくらいの深さの谷がいくつも並んでいる．
+溝が浅いと $p$ や $r$ を変えても反射のスペクトルがほとんど変わらないためと考えられる．
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/landscape.png}
+ \caption{真値を通る断面での $f - \min f$（noisy）．上段：誤差が中央値の点（$p=1.85$~mm, $r=0.16$, $h=0.18$~mm），下段：誤差が最大の点（$p=1.28$~mm, $r=0.30$, $h=0.03$~mm）．白線は $f-\min f=4$，＋は真値，×は推定値}
+ \label{fig:landscape}
+\end{figure}
+
+\section{GPR の不確かさを入れる効果}
+式 (1) の $\Sigma$ から GPR の分散 $\sigma_j^2$ を除いた場合と比べた（Table~\ref{tab:sv}）．
+noisy では GPR の分散を入れた方が誤差が小さかった（$h$ の RMSE 0.025 → 0.015~mm）が，noiseless ではわずかに大きくなった．
+効果ははっきりしない．
+
+\begin{table}[H]
+ \centering
+ \caption{GPR の分散の有無による推定誤差（RMSE，80点）}
+ \label{tab:sv}
+ \begin{tabular}{llccc} \hline
+  観測 & GPR の分散 & $p$ [mm] & $r$ & $h$ [mm] \\ \hline
+  \multirow{2}{*}{noiseless} & あり & 0.100 & 0.040 & 0.011 \\
+                             & なし & 0.089 & 0.030 & 0.009 \\
+  \multirow{2}{*}{noisy}     & あり & 0.165 & 0.047 & 0.015 \\
+                             & なし & 0.191 & 0.054 & 0.025 \\ \hline
+ \end{tabular}
+\end{table}
+
+\subsection*{課題}
+\begin{itemize}
+ \item 先週の課題である，GPR が予測の $\sigma$ を小さく見積もりすぎる点はまだ直していない．今回の推定はその $\sigma$ をそのまま使っている
+ \item noisy のノイズは各点1回ずつしか与えておらず，乱数による違いは調べていない
+ \item 今回は1点の推定値を求めただけで，推定値の不確かさ（どの範囲に真値がありそうか）はまだ出していない
+\end{itemize}
+
+\subsection*{今後の予定}
+\begin{itemize}
+ \item MCMC（emcee）で $\boldsymbol{\theta}$ の事後分布を求め，95\% 信用区間に真値が入る割合を80点で確かめる．浅いきずでの $p$ と $r$ の相関や谷の数も事後分布で調べる
+ \item tail wave を含めた特徴量で GPR を学習し直し，main wave だけの場合と推定の精度を比べる
+ \item 実験の試験体12条件に適用する（FDTD と実験の差を $\Sigma$ に加える）
+\end{itemize}
+
+
+\end{document}
