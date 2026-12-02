@@ -53,9 +53,9 @@
     {\Large\bf 今週の進捗要点}
 %
     \begin{itemize}
-     \item 主成分係数の空間で尤度にもとづく目的関数を定め，学習済みの GPR を使ってきずの形状を推定する手順を実装した
-     \item 答えの分かる FDTD の波形80点で推定し，深いきずでは $p$, $r$, $h$ を推定できることを確かめた
-     \item 浅いきず（$h<0.07$~mm）ではピッチ $p$ と幅の比 $r$ が決まらず，同じくらいよく合う別の解が残ることがわかった
+     \item 学習済みの GPR を使い，波形からきずの形（ピッチ $p$，幅の比 $r$，深さ $h$）を推定する手順を作った
+     \item 答えの分かる FDTD の波形80個で試し，深いきずでは3つとも推定できた
+     \item 浅いきず（$h<0.07$~mm）では $p$ と $r$ が決まらなかった
     \end{itemize}
 %
    }
@@ -67,81 +67,77 @@
 
 
 
-\section{逆推定の定式化}
-推定する形状パラメータを $\boldsymbol{\theta}=(p, r, h)$ とした．
-$p$ はピッチ，$r=w/p$ は溝幅 $w$ とピッチの比，$h$ は深さ $d$ である．
-観測の正規化スペクトル $R = D / D_{\mathrm{smooth}}$ を，学習時と同じ主成分分析で $J=17$ 個の係数 $\boldsymbol{c}^{\mathrm{obs}}$ にし，
-GPR が出す係数 $\hat{\boldsymbol{c}}(\boldsymbol{\theta})$ との差から
+\section{方法}
+推定する値は，ピッチ $p$，溝幅 $w$ とピッチの比 $r=w/p$，深さ $h$ の3つである．
+観測の波形を学習時と同じ主成分分析で17個の係数 $\boldsymbol{c}^{\mathrm{obs}}$ にし，
+GPR が予測する係数 $\hat{\boldsymbol{c}}(\boldsymbol{\theta})$ と最もよく合う $\boldsymbol{\theta}=(p, r, h)$ を探した．
+合い方は次の $f$ で測り，$f$ が最小の $\boldsymbol{\theta}$ を推定値とした（尤度の対数の $-2$ 倍にあたる）．
 \begin{equation}
  f(\boldsymbol{\theta}) = (\hat{\boldsymbol{c}}(\boldsymbol{\theta}) - \boldsymbol{c}^{\mathrm{obs}})^{T}
    \Sigma(\boldsymbol{\theta})^{-1} (\hat{\boldsymbol{c}}(\boldsymbol{\theta}) - \boldsymbol{c}^{\mathrm{obs}})
-   + \log\det\Sigma(\boldsymbol{\theta}), \qquad
- \Sigma(\boldsymbol{\theta}) = \Sigma_{\mathrm{noise}} + \mathrm{diag}\left(\sigma_1^2(\boldsymbol{\theta}), \dots, \sigma_J^2(\boldsymbol{\theta})\right)
+   + \log\det\Sigma(\boldsymbol{\theta})
 \end{equation}
-を最小にする $\boldsymbol{\theta}$ を推定値とした．
-残差が正規分布に従うとすれば，$f$ は尤度の対数の $-2$ 倍（定数を除く）で，最小化は最尤推定にあたる．
-$\sigma_j$ は GPR の予測の標準偏差，$\Sigma_{\mathrm{noise}}$ は実験の繰り返し測定から求めた係数のばらつきの共分散で，ここでは成分ごとの重みとして使った．
-$\Sigma$ が $\boldsymbol{\theta}$ によって変わるため $\log\det\Sigma$ の項を入れた．
-この項がないと，GPR の不確かな領域ほど $f$ が小さくなり，推定値がそこへ引き寄せられる．
+$\Sigma$ は係数ごとの重みで，GPR の予測の不確かさと実験の繰り返し測定のばらつきから作った．
 
-探索範囲は学習に使った範囲（$p$ 1.10--2.20~mm，$w$ 0.10--0.50~mm，$d$ 0.02--0.32~mm）とし，
-範囲を境界とする準ニュートン法（L-BFGS-B）で解いた．
-局所解に止まるのを避けるため，範囲内に LHS で4000点を取って $f$ を求め，$f$ の小さい50点をそれぞれ初期値として解き，最も $f$ の小さい解を推定値とした．
+探す範囲は学習に使った範囲とし，範囲内に4000点をばらまいて $f$ を計算したうえで，$f$ の小さい50点から L-BFGS-B で最小値を探した．
 
-\section{合成データでの推定}
-試験体の範囲のテストデータ80点（学習に使っていない）の FDTD の波形を観測とみなして推定し，真値と比べた（Fig.~\ref{fig:parity}）．
-GPR で作った波形を観測に使うと，GPR 自身の誤差が現れず精度を高く見積もってしまうため，FDTD の波形を使った．
-観測にノイズは加えていない．
-80点とも，真値での $f$ は推定値での $f$ より大きく，最小値の探索には失敗していない．
+確かめには，学習に使っていない FDTD の波形80個（試験体の範囲）を観測とみなし，推定値を真値と比べた．
+今回は観測にノイズを加えていない．
+
+\section{結果}
+結果を Table~\ref{tab:depth} と Fig.~\ref{fig:parity} に示す．
+最もよい解と同じくらいよく合う（$f$ の差が4以内）別の解が見つかった場合を「解が1つに決まらない」とした．
+
+\begin{table}[H]
+ \centering
+ \caption{深さで分けた推定誤差（誤差の絶対値の中央値）}
+ \label{tab:depth}
+ \begin{tabular}{lccccc} \hline
+  きずの深さ & 個数 & $p$ [mm] & $r$ & $h$ [mm] & 解が1つに決まらない \\ \hline
+  $h \ge 0.07$~mm & 65 & 0.006 & 0.004 & 0.006 & 10 \\
+  $h < 0.07$~mm   & 15 & 0.036 & 0.059 & 0.004 & 14 \\ \hline
+ \end{tabular}
+\end{table}
 
 \begin{figure}[H]
  \centering
  \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/parity_noiseless.png}
- \caption{真値と推定値（左から $p$, $r$, $h$）．▲は最もよい解との $f$ の差が4以内の別の解がある点}
+ \caption{真値と推定値（左から $p$, $r$, $h$）．斜めの線上なら正解．▲は解が1つに決まらなかった点}
  \label{fig:parity}
 \end{figure}
 
-最もよい解との $f$ の差が4以内（尤度の比で $e^{-2}$ 以内）の別の解を「競合する別解」として数えた．
-深さで分けた誤差を Table~\ref{tab:depth} に示す．
+深いきずでは，$p$, $r$, $h$ のいずれもほぼ真値どおりに推定できた．
+一方，浅いきずでは15個中14個で解が1つに決まらず，$p$ が 0.5~mm 近く外れる点もあった．
+$h$ は浅くても推定できた．
 
-\begin{table}[H]
- \centering
- \caption{深さで分けた推定誤差（誤差の絶対値の中央値／95\%点）}
- \label{tab:depth}
- \begin{tabular}{lcccc} \hline
-  & $p$ [mm] & $r$ & $h$ [mm] & 競合する別解あり \\ \hline
-  $h \ge 0.07$~mm（65点） & 0.006／0.034 & 0.004／0.041 & 0.006／0.027 & 10／65 \\
-  $h < 0.07$~mm（15点）   & 0.036／0.487 & 0.059／0.160 & 0.004／0.022 & 14／15 \\ \hline
- \end{tabular}
-\end{table}
-
-深いきずでは3つの変数とも推定できた．
-$p$ の誤差が 0.1~mm または $r$ の誤差が 0.05 を超えた点は13点あり，そのうち11点が $h<0.07$~mm だった．
-浅いきずでは $h$ は推定できたが，$p$ と $r$ は大きく外れる点があり，15点中14点に競合する別解があった．
-
-Fig.~\ref{fig:landscape} に，真値を通る断面での $f$ の分布を示す．
-誤差が中央値の点（上段）では $f$ の谷が1つで狭いのに対し，誤差が最大の浅い点（下段）では $(p, r)$ の面に同じくらいの深さの谷がいくつも並び，真値から離れた谷が選ばれている．
-溝が浅いと $p$ や $r$ を変えても反射のスペクトルがほとんど変わらないためと考えられる．
+Fig.~\ref{fig:landscape} に，$f$ の分布を示す．
+ふつうの点（上段）では $f$ の小さい谷が1つだけだが，浅いきずの点（下段）では同じくらいの深さの谷がいくつもあり，真値とは別の谷が選ばれた．
 
 \begin{figure}[H]
  \centering
  \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/landscape_noiseless.png}
- \caption{真値を通る断面での $f - \min f$．上段：誤差が中央値の点（$p=1.52$~mm, $r=0.10$, $h=0.19$~mm），下段：誤差が最大の点（$p=1.28$~mm, $r=0.30$, $h=0.03$~mm）．白線は $f-\min f=4$，＋は真値，×は推定値}
+ \caption{真値を通る断面での $f - \min f$（黄色ほどよく合う）．上段：誤差が中央値の点（$p=1.52$~mm, $r=0.10$, $h=0.19$~mm），下段：誤差が最大の点（$p=1.28$~mm, $r=0.30$, $h=0.03$~mm）．＋は真値，×は推定値}
  \label{fig:landscape}
 \end{figure}
 
+\section{わかったこと}
+\begin{itemize}
+ \item 深いきずは $p$, $r$, $h$ の3つとも推定できる
+ \item 浅いきずは $p$ と $r$ が推定できない．溝が浅いと，$p$ や $r$ を変えても波形がほとんど変わらないためと考えられる
+ \item 深さ $h$ は浅くても推定できる
+\end{itemize}
+
 \subsection*{課題}
 \begin{itemize}
- \item 今回は観測にノイズを加えていない．実験と同程度のノイズを加えた場合の推定は次週にまとめる
- \item 先週の課題である，GPR が予測の $\sigma$ を小さく見積もりすぎる点はまだ直していない．今回の推定はその $\sigma$ をそのまま使っている
- \item 今回は1点の推定値を求めただけで，推定値の不確かさ（どの範囲に真値がありそうか）はまだ出していない
+ \item 観測にノイズを加えていないので，実際の測定より楽な条件での結果である
+ \item 推定値を1つ出しただけで，推定値の不確かさはまだ出していない
 \end{itemize}
 
 \subsection*{今後の予定}
 \begin{itemize}
- \item 観測に実験のばらつきを加えて推定し，ノイズによる精度の低下を調べる
- \item MCMC（emcee）で $\boldsymbol{\theta}$ の事後分布を求め，95\% 信用区間に真値が入る割合を80点で確かめる
- \item tail wave を含めた特徴量で GPR を学習し直し，main wave だけの場合と推定の精度を比べる
+ \item 観測に実験と同程度のノイズを加えて推定し，精度がどれだけ落ちるか調べる
+ \item MCMC（emcee）で真値がありそうな範囲を求め，浅いきずで解がいくつに分かれるかを調べる
+ \item tail wave も使った GPR を作り，main wave だけの場合と比べる
 \end{itemize}
 
 
