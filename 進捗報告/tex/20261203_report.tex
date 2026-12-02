@@ -53,9 +53,9 @@
     {\Large\bf 今週の進捗要点}
 %
     \begin{itemize}
-     \item 学習済みの GPR を使い，波形からきずの形（ピッチ $p$，幅の比 $r$，深さ $h$）を推定する手順を作った
+     \item 学習済みの GPR を使い，波形からきずの形（ピッチ $p$，溝幅 $w$，深さ $d$）を推定する手順を作った
      \item 答えの分かる FDTD の波形80個で試し，深いきずでは3つとも推定できた
-     \item 浅いきず（$h<0.07$~mm）では $p$ と $r$ が決まらなかった
+     \item 浅いきず（$d<0.07$~mm）では $p$ と $w$ が決まらなかった
     \end{itemize}
 %
    }
@@ -68,9 +68,9 @@
 
 
 \section{方法}
-推定する値は，ピッチ $p$，溝幅 $w$ とピッチの比 $r=w/p$，深さ $h$ の3つである．
+推定する値は，ピッチ $p$，溝幅 $w$，深さ $d$ の3つである．
 観測の波形を学習時と同じ主成分分析で17個の係数 $\boldsymbol{c}^{\mathrm{obs}}$ にし，
-GPR が予測する係数 $\hat{\boldsymbol{c}}(\boldsymbol{\theta})$ と最もよく合う $\boldsymbol{\theta}=(p, r, h)$ を探した．
+GPR が予測する係数 $\hat{\boldsymbol{c}}(\boldsymbol{\theta})$ と最もよく合う $\boldsymbol{\theta}=(p, w, d)$ を探した．
 合い方は次の $f$ で測り，$f$ が最小の $\boldsymbol{\theta}$ を推定値とした（尤度の対数の $-2$ 倍にあたる）．
 \begin{equation}
  f(\boldsymbol{\theta}) = (\hat{\boldsymbol{c}}(\boldsymbol{\theta}) - \boldsymbol{c}^{\mathrm{obs}})^{T}
@@ -79,7 +79,7 @@ GPR が予測する係数 $\hat{\boldsymbol{c}}(\boldsymbol{\theta})$ と最も�
 \end{equation}
 $\Sigma$ は係数ごとの重みで，GPR の予測の不確かさと実験の繰り返し測定のばらつきから作った．
 
-探す範囲は学習に使った範囲とし，範囲内に4000点をばらまいて $f$ を計算したうえで，$f$ の小さい50点から L-BFGS-B で最小値を探した．
+探す範囲は学習に使った範囲（$p$ 1.10--2.20~mm，$w$ 0.10--0.50~mm，$d$ 0.02--0.32~mm）とし，範囲内に4000点をばらまいて $f$ を計算したうえで，$f$ の小さい50点から L-BFGS-B で最小値を探した．
 
 確かめには，学習に使っていない FDTD の波形80個（試験体の範囲）を観測とみなし，推定値を真値と比べた．
 今回は観測にノイズを加えていない．
@@ -93,38 +93,38 @@ $\Sigma$ は係数ごとの重みで，GPR の予測の不確かさと実験の�
  \caption{深さで分けた推定誤差（誤差の絶対値の中央値）}
  \label{tab:depth}
  \begin{tabular}{lccccc} \hline
-  きずの深さ & 個数 & $p$ [mm] & $r$ & $h$ [mm] & 解が1つに決まらない \\ \hline
-  $h \ge 0.07$~mm & 65 & 0.006 & 0.004 & 0.006 & 10 \\
-  $h < 0.07$~mm   & 15 & 0.036 & 0.059 & 0.004 & 14 \\ \hline
+  きずの深さ & 個数 & $p$ [mm] & $w$ [mm] & $d$ [mm] & 解が1つに決まらない \\ \hline
+  $d \ge 0.07$~mm & 65 & 0.006 & 0.006 & 0.006 & 10 \\
+  $d < 0.07$~mm   & 15 & 0.036 & 0.099 & 0.004 & 14 \\ \hline
  \end{tabular}
 \end{table}
 
 \begin{figure}[H]
  \centering
- \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/parity_noiseless.png}
- \caption{真値と推定値（左から $p$, $r$, $h$）．斜めの線上なら正解．▲は解が1つに決まらなかった点}
+ \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/parity_noiseless_pwd.png}
+ \caption{真値と推定値（左から $p$, $w$, $d$）．斜めの線上なら正解．▲は解が1つに決まらなかった点}
  \label{fig:parity}
 \end{figure}
 
-深いきずでは，$p$, $r$, $h$ のいずれもほぼ真値どおりに推定できた．
-一方，浅いきずでは15個中14個で解が1つに決まらず，$p$ が 0.5~mm 近く外れる点もあった．
-$h$ は浅くても推定できた．
+深いきずでは，$p$, $w$, $d$ のいずれもほぼ真値どおりに推定できた．
+一方，浅いきずでは15個中14個で解が1つに決まらず，$p$ が 0.5~mm 近く，$w$ が 0.2~mm 近く外れる点もあった．
+$d$ は浅くても推定できた．
 
 Fig.~\ref{fig:landscape} に，$f$ の分布を示す．
 ふつうの点（上段）では $f$ の小さい谷が1つだけだが，浅いきずの点（下段）では同じくらいの深さの谷がいくつもあり，真値とは別の谷が選ばれた．
 
 \begin{figure}[H]
  \centering
- \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/landscape_noiseless.png}
- \caption{真値を通る断面での $f - \min f$（黄色ほどよく合う）．上段：誤差が中央値の点（$p=1.52$~mm, $r=0.10$, $h=0.19$~mm），下段：誤差が最大の点（$p=1.28$~mm, $r=0.30$, $h=0.03$~mm）．＋は真値，×は推定値}
+ \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/landscape_noiseless_pwd.png}
+ \caption{真値を通る断面での $f - \min f$（黄色ほどよく合う）．上段：誤差が中央値の点（$p=1.62$~mm, $w=0.17$~mm, $d=0.25$~mm），下段：誤差が最大の点（$p=1.28$~mm, $w=0.39$~mm, $d=0.03$~mm）．＋は真値，×は推定値}
  \label{fig:landscape}
 \end{figure}
 
 \section{わかったこと}
 \begin{itemize}
- \item 深いきずは $p$, $r$, $h$ の3つとも推定できる
- \item 浅いきずは $p$ と $r$ が推定できない．溝が浅いと，$p$ や $r$ を変えても波形がほとんど変わらないためと考えられる
- \item 深さ $h$ は浅くても推定できる
+ \item 深いきずは $p$, $w$, $d$ の3つとも推定できる
+ \item 浅いきずは $p$ と $w$ が推定できない．溝が浅いと，$p$ や $w$ を変えても波形がほとんど変わらないためと考えられる
+ \item 深さ $d$ は浅くても推定できる
 \end{itemize}
 
 \subsection*{課題}
