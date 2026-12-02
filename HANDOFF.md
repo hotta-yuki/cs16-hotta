@@ -895,3 +895,15 @@ RMSE の中央値（test_spec 80 点）:
 - 数値の出典: `vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/` の `noise.txt`、`synthetic_test_spec/summary.txt`、`synthetic_test_spec_nosv/summary.txt`
 - 資料の θ = (p, r, h, φ) のうち φ と、tail wave（資料が研究の中心とする比較）はまだ無い。実験データも資料は 17 体、手元は試験体の範囲で 12 条件
 - GPR の σ の過小評価（11/26 の課題）は未対応のまま Σ_surrogate に使っている
+
+## 2026-12-03 — Claude Code（12/03 報告を noiseless のみに縮小）
+
+### やったこと
+- ユーザーの指示で `進捗報告/tex/20261203_report.tex` を書き直した。実験ノイズを加えた結果（noisy）・Σ_noise の節・Σ_surrogate の比較は次週に回し、ノイズなしの FDTD 波形80点の結果だけにした（3ページ）
+- 図は `vscode/surrogate_inverse/plot_case.py` で作り直した（`parity_noiseless.png`・`landscape_noiseless.png`。推定はやり直していない）
+
+### 相手への依頼
+- なし（本文はユーザーの明示の依頼で Claude が書いた。例外）
+
+### 未解決・注意
+- 次週用の材料: noisy の結果は `vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/summary.txt`（Σ_surrogate なしは `synthetic_test_spec_nosv/`）
