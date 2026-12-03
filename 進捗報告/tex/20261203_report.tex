@@ -55,7 +55,7 @@
     \begin{itemize}
      \item 学習済みの GPR を使い，波形からきずの形（ピッチ $p$，溝幅 $w$，深さ $d$）を推定する手順を作った
      \item 答えの分かる FDTD の波形80個で試し，深いきずでは3つとも推定できた
-     \item 浅いきず（$d<0.07$~mm）では $p$ と $w$ が決まらなかった
+     \item 浅いきず（$d<0.07$~mm）では $p$ と $w$ が大きく外れる場合があった
     \end{itemize}
 %
    }
@@ -86,30 +86,29 @@ $\Sigma$ は係数ごとの重みで，GPR の予測の不確かさと実験の�
 
 \section{結果}
 結果を Table~\ref{tab:depth} と Fig.~\ref{fig:parity} に示す．
-最もよい解と同じくらいよく合う（$f$ の差が4以内）別の解が見つかった場合を「解が1つに決まらない」とした．
 
 \begin{table}[H]
  \centering
  \caption{深さで分けた推定誤差（誤差の絶対値の中央値）}
  \label{tab:depth}
- \begin{tabular}{lccccc} \hline
-  きずの深さ & 個数 & $p$ [mm] & $w$ [mm] & $d$ [mm] & 解が1つに決まらない \\ \hline
-  $d \ge 0.07$~mm & 65 & 0.006 & 0.006 & 0.006 & 10 \\
-  $d < 0.07$~mm   & 15 & 0.036 & 0.099 & 0.004 & 14 \\ \hline
+ \begin{tabular}{lcccc} \hline
+  きずの深さ & 個数 & $p$ [mm] & $w$ [mm] & $d$ [mm] \\ \hline
+  $d \ge 0.07$~mm & 65 & 0.006 & 0.006 & 0.006 \\
+  $d < 0.07$~mm   & 15 & 0.036 & 0.099 & 0.004 \\ \hline
  \end{tabular}
 \end{table}
 
 \begin{figure}[H]
  \centering
- \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/parity_noiseless_pwd.png}
+ \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/parity_noiseless_pwd_plain.png}
  \caption{真値と推定値（左から $p$, $w$, $d$）}
  \label{fig:parity}
 \end{figure}
 
 深いきずでは，$p$, $w$, $d$ のいずれもほぼ真値どおりに推定できた．
-一方，浅いきずでは15個中14個で解が1つに決まらず，$p$ が 0.5~mm 近く，$w$ が 0.2~mm 近く外れる点もあった．
+一方，浅いきずでは15個中7個で $p$ または $w$ が 0.1~mm 以上外れ，$p$ が 0.5~mm 近く，$w$ が 0.2~mm 近く外れる点もあった．
 $d$ は浅くても推定できた．
-浅いきずで $p$ または $w$ が 0.1~mm 以上外れた7点では，推定値での $f$ の方が真値での $f$ より 5.7--26 小さかった．
+外れた7点では，推定値での $f$ の方が真値での $f$ より 5.7--26 小さかった．
 探索の失敗ではなく，真値とは別の形の方が観測によく合うと判定されていた．
 
 \section{わかったこと}
@@ -128,7 +127,7 @@ $d$ は浅くても推定できた．
 \subsection*{今後の予定}
 \begin{itemize}
  \item 観測に実験と同程度のノイズを加えて推定し，精度がどれだけ落ちるか調べる
- \item MCMC（emcee）で真値がありそうな範囲を求め，浅いきずで解がいくつに分かれるかを調べる
+ \item MCMC（emcee）で真値がありそうな範囲を求め，浅いきずでの推定の不確かさを調べる
  \item tail wave も使った GPR を作り，main wave だけの場合と比べる
 \end{itemize}
 

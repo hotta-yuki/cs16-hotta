@@ -2,6 +2,7 @@
 
     python vscode/surrogate_inverse/plot_case.py --case noiseless
     python vscode/surrogate_inverse/plot_case.py --case noiseless --vars pwd   # (p, w, d) で描く
+    python vscode/surrogate_inverse/plot_case.py --case noiseless --vars pwd --plain   # 別解の印なし
 
 出力（synthetic_test_spec/ の中）
     parity_<case>[_pwd].png      真値 vs 推定値（p, r, h または p, w, d）の 1 段
@@ -55,6 +56,7 @@ def main():
     ap.add_argument("--case", default="noiseless", choices=["noiseless", "noisy"])
     ap.add_argument("--noise", default="lw")
     ap.add_argument("--vars", default="prh", choices=["prh", "pwd"], help="図の変数（推定の結果は同じ）")
+    ap.add_argument("--plain", action="store_true", help="別解の有無で印を分けない（parity のみ、_plain を付けて保存）")
     a = ap.parse_args()
     if a.case != "noiseless":
         raise SystemExit("noisy の観測は synthetic.py の乱数で作り直す必要があるので、parity.png / landscape.png を使う")
@@ -69,6 +71,8 @@ def main():
     units_ = UNITS if a.vars == "prh" else ("mm", "mm", "mm")
     suf = "" if a.vars == "prh" else "_pwd"
     comp = np.array([int(r["n_competing"]) > 0 for r in rows])
+    if a.plain:
+        comp[:] = False
 
     # ---- parity
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.9))
@@ -77,15 +81,20 @@ def main():
         pad = 0.08 * (hi_ - lo_)
         ax.plot([lo_ - pad, hi_ + pad], [lo_ - pad, hi_ + pad], color="#9a9893", lw=1)
         ax.scatter(T[~comp, c], E[~comp, c], s=16, color="#2a6fb0", label="解が 1 つ")
-        ax.scatter(T[comp, c], E[comp, c], s=22, color="#d9822b", marker="^", label="競合する別解あり")
+        if comp.any():
+            ax.scatter(T[comp, c], E[comp, c], s=22, color="#d9822b", marker="^", label="競合する別解あり")
         ax.set_xlabel(f"真値 {names_[c]} {units_[c]}"), ax.set_ylabel(f"推定値 {names_[c]} {units_[c]}")
         e = E[:, c] - T[:, c]
         ax.set_title(f"{names_[c]}  RMSE {np.sqrt((e**2).mean()):.4f}", fontsize=10)
         ax.grid(alpha=0.3)
-    axes[0].legend(fontsize=8)
+    if not a.plain:
+        axes[0].legend(fontsize=8)
     fig.tight_layout()
-    fig.savefig(os.path.join(out, f"parity_{a.case}{suf}.png"), dpi=150)
+    fig.savefig(os.path.join(out, f"parity_{a.case}{suf}{'_plain' if a.plain else ''}.png"), dpi=150)
     plt.close(fig)
+    if a.plain:
+        print(f"出力: {out}")
+        return
 
     # ---- landscape（観測 = FDTD 波形の係数そのもの）
     sf = Surrogate(a.model)
