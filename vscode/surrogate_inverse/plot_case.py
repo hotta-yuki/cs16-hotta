@@ -3,6 +3,7 @@
     python vscode/surrogate_inverse/plot_case.py --case noiseless
     python vscode/surrogate_inverse/plot_case.py --case noiseless --vars pwd   # (p, w, d) で描く
     python vscode/surrogate_inverse/plot_case.py --case noiseless --vars pwd --plain   # 別解の印なし
+    python vscode/surrogate_inverse/plot_case.py --case noiseless --err-depth          # 真の深さ vs 誤差
 
 出力（synthetic_test_spec/ の中）
     parity_<case>[_pwd].png      真値 vs 推定値（p, r, h または p, w, d）の 1 段
@@ -56,6 +57,7 @@ def main():
     ap.add_argument("--case", default="noiseless", choices=["noiseless", "noisy"])
     ap.add_argument("--noise", default="lw")
     ap.add_argument("--vars", default="prh", choices=["prh", "pwd"], help="図の変数（推定の結果は同じ）")
+    ap.add_argument("--err-depth", action="store_true", help="横軸 真の深さ d、縦軸 p, w, d の誤差の絶対値（err_depth_<case>.png）")
     ap.add_argument("--plain", action="store_true", help="別解の有無で印を分けない（parity のみ、_plain を付けて保存）")
     a = ap.parse_args()
     if a.case != "noiseless":
@@ -71,6 +73,22 @@ def main():
     units_ = UNITS if a.vars == "prh" else ("mm", "mm", "mm")
     suf = "" if a.vars == "prh" else "_pwd"
     comp = np.array([int(r["n_competing"]) > 0 for r in rows])
+    if a.err_depth:
+        Tp = np.array([[float(r[f"{k}_true"]) for k in ("p", "w", "h")] for r in rows])
+        Ep = np.array([[float(r[f"{k}_est"]) for k in ("p", "w", "h")] for r in rows])
+        err = np.abs(Ep - Tp)
+        fig, axes = plt.subplots(1, 3, figsize=(12, 3.9))
+        for c, ax in enumerate(axes):
+            ax.scatter(Tp[:, 2], err[:, c], s=16, color="#2a6fb0")
+            ax.set_xlabel("真値 d mm"), ax.set_ylabel(f"|推定値 − 真値| {'pwd'[c]} mm")
+            ax.set_title("pwd"[c], fontsize=10)
+            ax.set_xlim(0, 0.3), ax.set_ylim(bottom=0)
+            ax.grid(alpha=0.3)
+        fig.tight_layout()
+        fig.savefig(os.path.join(out, f"err_depth_{a.case}.png"), dpi=150)
+        plt.close(fig)
+        print(f"出力: {out}")
+        return
     if a.plain:
         comp[:] = False
 
