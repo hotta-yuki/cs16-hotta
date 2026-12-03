@@ -57,7 +57,8 @@ def main():
     ap.add_argument("--case", default="noiseless", choices=["noiseless", "noisy"])
     ap.add_argument("--noise", default="lw")
     ap.add_argument("--vars", default="prh", choices=["prh", "pwd"], help="図の変数（推定の結果は同じ）")
-    ap.add_argument("--err-depth", action="store_true", help="横軸 真の深さ d、縦軸 p, w, d の誤差の絶対値（err_depth_<case>.png）")
+    ap.add_argument("--err-depth", action="store_true",
+                    help="横軸 真の深さ d、縦軸 p, w, d の誤差の絶対値を探索範囲の幅で割ったもの（err_depth_<case>.png）")
     ap.add_argument("--plain", action="store_true", help="別解の有無で印を分けない（parity のみ、_plain を付けて保存）")
     a = ap.parse_args()
     if a.case != "noiseless":
@@ -76,13 +77,17 @@ def main():
     if a.err_depth:
         Tp = np.array([[float(r[f"{k}_true"]) for k in ("p", "w", "h")] for r in rows])
         Ep = np.array([[float(r[f"{k}_est"]) for k in ("p", "w", "h")] for r in rows])
-        err = np.abs(Ep - Tp)
+        sf = Surrogate(a.model)
+        width = Objective(sf, load_noise(a.model, a.noise)).hi - Objective(sf, load_noise(a.model, a.noise)).lo
+        err = np.abs(Ep - Tp) / width   # 探索範囲（学習の範囲）の幅で正規化
+        print("探索範囲の幅 p, w, d [mm]:", np.round(width, 3), " 正規化誤差の最大:", err.max(0).round(3))
+        ymax = 1.05 * err.max()
         fig, axes = plt.subplots(1, 3, figsize=(12, 3.9))
         for c, ax in enumerate(axes):
             ax.scatter(Tp[:, 2], err[:, c], s=16, color="#2a6fb0")
-            ax.set_xlabel("真値 d mm"), ax.set_ylabel(f"|推定値 − 真値| {'pwd'[c]} mm")
+            ax.set_xlabel("真値 d mm"), ax.set_ylabel(f"|推定値 − 真値| / 範囲の幅（{'pwd'[c]}）")
             ax.set_title("pwd"[c], fontsize=10)
-            ax.set_xlim(0, 0.3), ax.set_ylim(bottom=0)
+            ax.set_xlim(0, 0.3), ax.set_ylim(0, ymax)
             ax.grid(alpha=0.3)
         fig.tight_layout()
         fig.savefig(os.path.join(out, f"err_depth_{a.case}.png"), dpi=150)
