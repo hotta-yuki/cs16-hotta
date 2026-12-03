@@ -4,6 +4,7 @@
     python vscode/surrogate_inverse/plot_case.py --case noiseless --vars pwd   # (p, w, d) で描く
     python vscode/surrogate_inverse/plot_case.py --case noiseless --vars pwd --plain   # 別解の印なし
     python vscode/surrogate_inverse/plot_case.py --case noiseless --err-depth          # 真の深さ vs 誤差
+    python vscode/surrogate_inverse/plot_case.py --case noiseless --err-vs p           # 真のピッチ vs 誤差（w も同様）
 
 出力（synthetic_test_spec/ の中）
     parity_<case>[_pwd].png      真値 vs 推定値（p, r, h または p, w, d）の 1 段
@@ -59,6 +60,8 @@ def main():
     ap.add_argument("--vars", default="prh", choices=["prh", "pwd"], help="図の変数（推定の結果は同じ）")
     ap.add_argument("--err-depth", action="store_true",
                     help="横軸 真の深さ d、縦軸 p, w, d の誤差の絶対値を探索範囲の幅で割ったもの（err_depth_<case>.png）")
+    ap.add_argument("--err-vs", choices=["p", "w", "d"], default=None,
+                    help="--err-depth の横軸を真の p / w / d にしたもの（err_vs_<p|w>_<case>.png、d は err_depth_<case>.png）")
     ap.add_argument("--plain", action="store_true", help="別解の有無で印を分けない（parity のみ、_plain を付けて保存）")
     a = ap.parse_args()
     if a.case != "noiseless":
@@ -74,7 +77,10 @@ def main():
     units_ = UNITS if a.vars == "prh" else ("mm", "mm", "mm")
     suf = "" if a.vars == "prh" else "_pwd"
     comp = np.array([int(r["n_competing"]) > 0 for r in rows])
-    if a.err_depth:
+    if a.err_depth and a.err_vs is None:
+        a.err_vs = "d"
+    if a.err_vs:
+        xi = "pwd".index(a.err_vs)
         Tp = np.array([[float(r[f"{k}_true"]) for k in ("p", "w", "h")] for r in rows])
         Ep = np.array([[float(r[f"{k}_est"]) for k in ("p", "w", "h")] for r in rows])
         sf = Surrogate(a.model)
@@ -82,15 +88,18 @@ def main():
         err = np.abs(Ep - Tp) / width   # 探索範囲（学習の範囲）の幅で正規化
         print("探索範囲の幅 p, w, d [mm]:", np.round(width, 3), " 正規化誤差の最大:", err.max(0).round(3))
         ymax = 1.05 * err.max()
+        lo = Objective(sf, load_noise(a.model, a.noise)).lo
+        xlim = (0, 0.3) if xi == 2 else (lo[xi], lo[xi] + width[xi])
         fig, axes = plt.subplots(1, 3, figsize=(12, 3.9))
         for c, ax in enumerate(axes):
-            ax.scatter(Tp[:, 2], err[:, c], s=16, color="#2a6fb0")
-            ax.set_xlabel("真値 d mm"), ax.set_ylabel(f"|推定値 − 真値| / 範囲の幅（{'pwd'[c]}）")
+            ax.scatter(Tp[:, xi], err[:, c], s=16, color="#2a6fb0")
+            ax.set_xlabel(f"真値 {a.err_vs} mm"), ax.set_ylabel(f"|推定値 − 真値| / 範囲の幅（{'pwd'[c]}）")
             ax.set_title("pwd"[c], fontsize=10)
-            ax.set_xlim(0, 0.3), ax.set_ylim(0, ymax)
+            ax.set_xlim(*xlim), ax.set_ylim(0, ymax)
             ax.grid(alpha=0.3)
         fig.tight_layout()
-        fig.savefig(os.path.join(out, f"err_depth_{a.case}.png"), dpi=150)
+        name = f"err_depth_{a.case}.png" if xi == 2 else f"err_vs_{a.err_vs}_{a.case}.png"
+        fig.savefig(os.path.join(out, name), dpi=150)
         plt.close(fig)
         print(f"出力: {out}")
         return

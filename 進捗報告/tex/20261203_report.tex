@@ -85,48 +85,38 @@ $\Sigma$ は係数ごとの重みで，GPR の予測の不確かさと実験の�
 今回は観測にノイズを加えていない．
 
 \section{結果}
-推定誤差を，ピッチ，溝幅，深さのそれぞれで分けて調べた．
-まず，ピッチと溝幅でそれぞれ3つに分けた結果を Table~\ref{tab:pw} に示す．
-どの範囲でも誤差の中央値は 0.01~mm 前後で，外れた個数も2--4個とほぼ同じだった．
-ピッチや溝幅による違いは見られなかった．
-
-\begin{table}[H]
- \centering
- \caption{ピッチ・溝幅で分けた推定誤差（誤差の絶対値の中央値．右端は $p$ か $w$ が 0.1~mm 以上外れた個数）}
- \label{tab:pw}
- \begin{tabular}{llccccc} \hline
-  分け方 & 範囲 [mm] & 個数 & $p$ [mm] & $w$ [mm] & $d$ [mm] & 外れた個数 \\ \hline
-  \multirow{3}{*}{ピッチ $p$} & 1.25--1.45 & 22 & 0.009 & 0.006 & 0.003 & 2 \\
-                             & 1.46--1.70 & 27 & 0.008 & 0.010 & 0.005 & 2 \\
-                             & 1.71--2.00 & 31 & 0.006 & 0.007 & 0.006 & 4 \\ \hline
-  \multirow{3}{*}{溝幅 $w$}   & 0.15--0.23 & 28 & 0.007 & 0.012 & 0.010 & 3 \\
-                             & 0.24--0.32 & 27 & 0.007 & 0.007 & 0.004 & 2 \\
-                             & 0.33--0.40 & 25 & 0.008 & 0.008 & 0.003 & 3 \\ \hline
- \end{tabular}
-\end{table}
-
-次に，真の深さ $d$ と推定誤差の関係を Fig.~\ref{fig:errdepth} に，深さで分けた推定誤差を Table~\ref{tab:depth} に示す．
+推定誤差を，真のピッチ，溝幅，深さのそれぞれに対して調べた．
+まず，真のピッチと推定誤差を Fig.~\ref{fig:errp} に，真の溝幅と推定誤差を Fig.~\ref{fig:errw} に示す．
 
 \begin{figure}[H]
  \centering
- \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/err_depth_noiseless.png}
+ \includegraphics[width=12.5cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/err_vs_p_noiseless.png}
+ \caption{真のピッチ $p$ と推定誤差（左から $p$, $w$, $d$．誤差の絶対値を探す範囲の幅で割った値）}
+ \label{fig:errp}
+\end{figure}
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=12.5cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/err_vs_w_noiseless.png}
+ \caption{真の溝幅 $w$ と推定誤差（左から $p$, $w$, $d$．誤差の絶対値を探す範囲の幅で割った値）}
+ \label{fig:errw}
+\end{figure}
+
+大きく外れた点はピッチ，溝幅の全体に散らばっており，特定の範囲に集まってはいなかった．
+ピッチや溝幅による違いは見られなかった．
+
+次に，真の深さと推定誤差を Fig.~\ref{fig:errdepth} に示す．
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=12.5cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/err_depth_noiseless.png}
  \caption{真の深さ $d$ と推定誤差（左から $p$, $w$, $d$．誤差の絶対値を探す範囲の幅で割った値）}
  \label{fig:errdepth}
 \end{figure}
 
-\begin{table}[H]
- \centering
- \caption{深さで分けた推定誤差（Table~\ref{tab:pw} と同じ）}
- \label{tab:depth}
- \begin{tabular}{lccccc} \hline
-  きずの深さ & 個数 & $p$ [mm] & $w$ [mm] & $d$ [mm] & 外れた個数 \\ \hline
-  $d \ge 0.07$~mm & 65 & 0.006 & 0.006 & 0.006 & 1 \\
-  $d < 0.07$~mm   & 15 & 0.036 & 0.099 & 0.004 & 7 \\ \hline
- \end{tabular}
-\end{table}
-
+大きく外れた点は浅いきずに集まっていた．
 深いきずでは，$p$, $w$, $d$ のいずれもほぼ真値どおりに推定できた．
-一方，浅いきずでは15個中7個で $p$ または $w$ が 0.1~mm 以上外れ，誤差は最大で $p$ が 0.69~mm，$w$ が 0.26~mm だった．
+一方，浅いきず（$d<0.07$~mm）では15個中7個で $p$ または $w$ が 0.1~mm 以上外れ，誤差は最大で $p$ が 0.69~mm，$w$ が 0.26~mm だった．
 $d$ は浅くても推定できた．
 外れた7点では，推定値での $f$ の方が真値での $f$ より 5.7--26 小さかった．
 探索の失敗ではなく，真値とは別の形の方が観測によく合うと判定されていた．
