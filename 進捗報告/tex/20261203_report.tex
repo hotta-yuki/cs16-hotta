@@ -85,7 +85,7 @@ $\Sigma$ は係数ごとの重みで，GPR の予測の不確かさと実験の�
 今回は観測にノイズを加えていない．
 
 \section{結果}
-真の深さ $d$ と推定誤差の関係を Fig.~\ref{fig:errdepth} に示す．
+真の深さ $d$ と推定誤差の関係を Fig.~\ref{fig:errdepth} に，深さで分けた推定誤差を Table~\ref{tab:depth} に示す．
 
 \begin{figure}[H]
  \centering
@@ -93,6 +93,17 @@ $\Sigma$ は係数ごとの重みで，GPR の予測の不確かさと実験の�
  \caption{真の深さ $d$ と推定誤差（左から $p$, $w$, $d$．誤差の絶対値を探す範囲の幅で割った値）}
  \label{fig:errdepth}
 \end{figure}
+
+\begin{table}[H]
+ \centering
+ \caption{深さで分けた推定誤差（誤差の絶対値の中央値）}
+ \label{tab:depth}
+ \begin{tabular}{lcccc} \hline
+  きずの深さ & 個数 & $p$ [mm] & $w$ [mm] & $d$ [mm] \\ \hline
+  $d \ge 0.07$~mm & 65 & 0.006 & 0.006 & 0.006 \\
+  $d < 0.07$~mm   & 15 & 0.036 & 0.099 & 0.004 \\ \hline
+ \end{tabular}
+\end{table}
 
 深いきずでは，$p$, $w$, $d$ のいずれもほぼ真値どおりに推定できた．
 一方，浅いきずでは15個中7個で $p$ または $w$ が 0.1~mm 以上外れ，誤差は最大で $p$ が 0.69~mm，$w$ が 0.26~mm だった．
