@@ -109,21 +109,13 @@ $\Sigma$ は係数ごとの重みで，GPR の予測の不確かさと実験の�
 深いきずでは，$p$, $w$, $d$ のいずれもほぼ真値どおりに推定できた．
 一方，浅いきずでは15個中14個で解が1つに決まらず，$p$ が 0.5~mm 近く，$w$ が 0.2~mm 近く外れる点もあった．
 $d$ は浅くても推定できた．
-
-Fig.~\ref{fig:landscape} に，$f$ の分布を示す．
-ふつうの点（上段）では $f$ の小さい谷が1つだけだが，浅いきずの点（下段）では同じくらいの深さの谷がいくつもあり，真値とは別の谷が選ばれた．
-
-\begin{figure}[H]
- \centering
- \includegraphics[width=16cm]{../../vscode/surrogate_inverse/tmp_output/train_ph14_adapt1_refpeak_J17_invp_duty/synthetic_test_spec/landscape_noiseless_pwd.png}
- \caption{真値を通る断面での $f - \min f$（黄色ほどよく合う）．上段：誤差が中央値の点（$p=1.62$~mm, $w=0.17$~mm, $d=0.25$~mm），下段：誤差が最大の点（$p=1.28$~mm, $w=0.39$~mm, $d=0.03$~mm）．＋は真値，×は推定値}
- \label{fig:landscape}
-\end{figure}
+浅いきずで $p$ または $w$ が 0.1~mm 以上外れた7点では，推定値での $f$ の方が真値での $f$ より 5.7--26 小さかった．
+探索の失敗ではなく，真値とは別の形の方が観測によく合うと判定されていた．
 
 \section{わかったこと}
 \begin{itemize}
  \item 深いきずは $p$, $w$, $d$ の3つとも推定できる
- \item 浅いきずは $p$ と $w$ が推定できない．溝が浅いと，$p$ や $w$ を変えても波形がほとんど変わらないためと考えられる
+ \item 浅いきずは $p$ と $w$ が推定できない．溝が浅いと，$p$ や $w$ を変えても波形がほとんど変わらないため，GPR の予測のわずかな誤差で別の形の方がよく合ってしまうと考えられる
  \item 深さ $d$ は浅くても推定できる
 \end{itemize}
 
