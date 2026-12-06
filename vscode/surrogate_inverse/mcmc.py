@@ -99,7 +99,8 @@ def autocorr_time(chain, c=5.0):
 
 
 # ---------------------------------------------------------------- 1 点分
-def run_one(obj, c_obs, rng, n_walkers, n_steps, n_screen=4000, seed=0, sampler="emcee"):
+def run_one(obj, c_obs, rng, n_walkers, n_steps, n_screen=4000, seed=0, sampler="emcee",
+            burn=1000, max_steps=24000):
     lo, hi = obj.lo, obj.hi
     to_mm = lambda U: lo + U * (hi - lo)
 
@@ -116,13 +117,23 @@ def run_one(obj, c_obs, rng, n_walkers, n_steps, n_screen=4000, seed=0, sampler=
     idx = rng.choice(n_screen, n_walkers, p=w / w.sum())
     x0 = np.clip(Us[idx] + 0.005 * rng.standard_normal((n_walkers, 3)), 1e-6, 1 - 1e-6)
     if sampler == "emcee":
+        # n_steps 回したあと、バーンイン（max(burn, 3τ)）を除いた長さが 50τ に届くまで
+        # n_steps ずつ延ばす（max_steps まで）。浅いきずは τ が 200 を超え、4000 では足りない
         es = emcee.EnsembleSampler(n_walkers, 3, log_prob, vectorize=True)
         es._random = np.random.mtrand.RandomState(int(rng.integers(2**31)))   # 再現性のため
-        es.run_mcmc(x0, n_steps, progress=False)
-        chain, acc = es.get_chain(), es.acceptance_fraction
+        state = es.run_mcmc(x0, n_steps, progress=False)
+        while True:
+            chain = es.get_chain()
+            tau = emcee.autocorr.integrated_time(chain[burn:], c=5, quiet=True).max()
+            b = max(burn, int(3 * tau))
+            if len(chain) - b >= 50 * tau or len(chain) >= max_steps:
+                break
+            state = es.run_mcmc(state, n_steps, progress=False)
+        acc = es.acceptance_fraction
     else:
         chain, acc = stretch_sampler(log_prob, x0, n_steps, rng)
-    return to_mm(chain), acc
+        b = burn
+    return to_mm(chain), acc, b
 
 
 def thin_samples(chain, burn, n_keep, rng):
@@ -226,7 +237,8 @@ def main():
     ap.add_argument("--noise", default="lw")
     ap.add_argument("--walkers", type=int, default=32)
     ap.add_argument("--steps", type=int, default=4000)
-    ap.add_argument("--burn", type=int, default=1000)
+    ap.add_argument("--burn", type=int, default=1000, help="バーンインの最小（実際は max(これ, 3τ)）")
+    ap.add_argument("--max-steps", type=int, default=24000, help="50τ に届かなくても止める上限（emcee のみ）")
     ap.add_argument("--keep", type=int, default=2000, help="点ごとに保存するサンプル数")
     ap.add_argument("--h-split", type=float, default=0.07)
     ap.add_argument("--limit", type=int, default=None)
@@ -246,7 +258,8 @@ def main():
     csv_path = os.path.join(out, f"mcmc_{a.case}{suf}.csv")
     npz_path = os.path.join(out, f"mcmc_{a.case}{suf}.npz")
     meta = (f"モデル {a.model}  Σ_noise {a.noise}  Σ_surrogate あり  観測 {a.case}  事前分布 (p, w, d) の箱で一様\n"
-            f"{'emcee ' + emcee.__version__ if a.sampler == 'emcee' else '自作'} stretch move: ウォーカー {a.walkers}、{a.steps} ステップ（最初の {a.burn} を捨てる）")
+            f"{'emcee ' + emcee.__version__ if a.sampler == 'emcee' else '自作'} stretch move: ウォーカー {a.walkers}、{a.steps} ステップから 50τ に届くまで {a.steps} ずつ延長（上限 {a.max_steps}）、"
+            f"バーンイン max({a.burn}, 3τ)")
 
     if not a.plot_only:
         fz = np.load(os.path.join(SIM_DIR, "features", a.model.split("_J")[0], "features.npz"))
@@ -265,8 +278,9 @@ def main():
         t0 = time.time()
         for i in range(n):
             rng = np.random.default_rng(2000 + i)
-            chain, acc = run_one(obj, C[i], rng, a.walkers, a.steps, seed=i, sampler=a.sampler)
-            post = chain[a.burn:]
+            chain, acc, burn = run_one(obj, C[i], rng, a.walkers, a.steps, seed=i, sampler=a.sampler,
+                                       burn=a.burn, max_steps=a.max_steps)
+            post = chain[burn:]
             tau = (emcee.autocorr.integrated_time(post, c=5, quiet=True) if a.sampler == "emcee"
                    else autocorr_time(post))
             s = post.reshape(-1, 3)
@@ -276,12 +290,12 @@ def main():
                 row.update({f"{v}_true": round(P_true[i, k], 5), f"{v}_med": round(q[1, k], 5),
                             f"{v}_lo95": round(q[0, k], 5), f"{v}_hi95": round(q[2, k], 5)})
             row.update({"tau_max": round(tau.max(), 2), "len_over_tau": round(len(post) / tau.max(), 1),
-                        "acc": round(acc.mean(), 4)})
+                        "acc": round(acc.mean(), 4), "steps": len(chain), "burn": burn})
             rows.append(row)
-            S.append(thin_samples(chain, a.burn, a.keep, rng))
+            S.append(thin_samples(chain, burn, a.keep, rng))
             hit = all(row[f"{v}_lo95"] <= row[f"{v}_true"] <= row[f"{v}_hi95"] for v in VARS)
             print(f"[{i + 1}/{n}] {names[i]}  d {P_true[i, 2]:.2f}  τ {tau.max():.0f}  採択 {acc.mean():.2f}  "
-                  f"当たり {'○' if hit else '×'}  幅 p {q[2,0]-q[0,0]:.3f} w {q[2,1]-q[0,1]:.3f} d {q[2,2]-q[0,2]:.3f}"
+                  f"{len(chain)} 歩  当たり {'○' if hit else '×'}  幅 p {q[2,0]-q[0,0]:.3f} w {q[2,1]-q[0,1]:.3f} d {q[2,2]-q[0,2]:.3f}"
                   f"  （{time.time() - t0:.0f} s）", flush=True)
         with open(csv_path, "w", encoding="utf-8", newline="") as fh:
             wr = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
