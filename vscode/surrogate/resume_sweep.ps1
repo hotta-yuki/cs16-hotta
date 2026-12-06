@@ -27,7 +27,8 @@ $PriorityPhases = @()
 # done and the sweep in progress is test_spec, which is not in the default order;
 # without this the dry run finds nothing left and the task removes itself.
 # 2026-11-25: test_spec is done (80/80); next is adapt1 (select_adaptive.py, 20 points).
-$Sets = @("adapt1")
+# 2026-12-06: adapt1 is done; next is reserve (add_reserve.py, 200 points, spare FDTD data).
+$Sets = @("reserve")
 $SetArgs = if ($Sets.Count) { @("--set") + $Sets } else { @() }
 $SetArg  = $SetArgs -join " "
 
