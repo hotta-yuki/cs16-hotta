@@ -85,6 +85,7 @@ dependencies:
       - pyparsing==3.3.2
       - pypdf==6.14.2
       - python-pptx==1.0.2
+      - emcee==3.1.6  # 2026-12-06 追加（逆推定の MCMC、vscode/surrogate_inverse/mcmc.py）
       - scipy==1.17.1
       - tzdata==2026.2
       - xlsxwriter==3.2.9

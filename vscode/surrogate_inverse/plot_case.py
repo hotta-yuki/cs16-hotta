@@ -64,7 +64,7 @@ def main():
                     help="--err-depth の横軸を真の p / w / d にしたもの（err_vs_<p|w>_<case>.png、d は err_depth_<case>.png）")
     ap.add_argument("--plain", action="store_true", help="別解の有無で印を分けない（parity のみ、_plain を付けて保存）")
     a = ap.parse_args()
-    if a.case != "noiseless":
+    if a.case != "noiseless" and not (a.err_vs or a.err_depth):
         raise SystemExit("noisy の観測は synthetic.py の乱数で作り直す必要があるので、parity.png / landscape.png を使う")
 
     out = os.path.join(OUT_ROOT, a.model, a.tag)
@@ -88,6 +88,11 @@ def main():
         err = np.abs(Ep - Tp) / width   # 探索範囲（学習の範囲）の幅で正規化
         print("探索範囲の幅 p, w, d [mm]:", np.round(width, 3), " 正規化誤差の最大:", err.max(0).round(3))
         ymax = 1.05 * err.max()
+        if a.case == "noisy":   # noiseless の図と縦軸をそろえて比べられるよう、両ケースの最大に合わせる
+            allr = list(csv.DictReader(open(os.path.join(out, "results.csv"), encoding="utf-8")))
+            Ta = np.array([[float(r[f"{k}_true"]) for k in ("p", "w", "h")] for r in allr])
+            Ea = np.array([[float(r[f"{k}_est"]) for k in ("p", "w", "h")] for r in allr])
+            ymax = 1.05 * (np.abs(Ea - Ta) / width).max()
         lo = Objective(sf, load_noise(a.model, a.noise)).lo
         xlim = (0, 0.3) if xi == 2 else (lo[xi], lo[xi] + width[xi])
         fig, axes = plt.subplots(1, 3, figsize=(12, 3.9))
