@@ -4,6 +4,10 @@
     python vscode/surrogate/add_reserve.py              # 200 点を追記
     python vscode/surrogate/run_design.py --set reserve
 
+    # 2 回目（2026-12-07）。別の set 名・phase・seed で同じ箱にもう 200 点
+    python vscode/surrogate/add_reserve.py --tag reserve2 --phase 10 --seed 20261207
+    python vscode/surrogate/run_design.py --set reserve2
+
 なぜ足すか（2026-12-06）
 ----------------------
 ユーザーの依頼で「保険として」FDTD を多めに回しておく。使い道は未定（GPR の学習点の追加、
@@ -42,12 +46,16 @@ def main():
     ap.add_argument("--design", default=os.path.join(HERE, "design.csv"))
     ap.add_argument("--n", type=int, default=N)
     ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--tag", default=TAG, help="design.csv の set 名")
+    ap.add_argument("--phase", type=int, default=PHASE)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
     rows = list(csv.DictReader(open(args.design, encoding="utf-8")))
-    if any(r["set"] == TAG for r in rows):
-        raise SystemExit(f"中止: {TAG} の行が既にある（二重に追記しない）")
+    if any(r["set"] == args.tag for r in rows):
+        raise SystemExit(f"中止: {args.tag} の行が既にある（二重に追記しない）")
+    if any(int(r["phase"]) == args.phase and r["set"] != args.tag for r in rows):
+        raise SystemExit(f"中止: phase {args.phase} は別の set が使っている")
     fields = list(rows[0].keys())
 
     box = [BOX_CELLS[k] for k in KEYS]
@@ -66,12 +74,12 @@ def main():
     for c_p, c_w, c_d in new:
         p_m, w_m, d_m = make_condition(c_p, c_w, c_d)
         add.append({
-            "set": TAG, "shape": "Kukei", "label": "",
+            "set": args.tag, "shape": "Kukei", "label": "",
             "pitch_mm": realized_mm(c_p), "width_mm": realized_mm(c_w), "depth_mm": realized_mm(c_d),
             "pitch_cells": c_p, "width_cells": c_w, "depth_cells": c_d,
             "duty": round(c_w / c_p, 6), "rms_um": round(rms_um(c_p, c_w, c_d), 4),
             "pitch_m": repr(p_m), "width_m": repr(w_m), "depth_m": repr(d_m),
-            "done": 0, "order": 0, "phase": PHASE,
+            "done": 0, "order": 0, "phase": args.phase,
         })
     for rank, idx in enumerate(farthest_point_order(add)):
         add[idx]["order"] = rank
@@ -80,7 +88,7 @@ def main():
     lo, hi = np.array(box, float).T
     u = (x - lo) / (hi - lo)
     print("設計の箱 [cells]: " + ", ".join(f"{k} {a}-{b}" for k, (a, b) in zip(KEYS, box)))
-    print(f"{TAG}: {len(add)} 点（seed {args.seed}、継ぎ足し {attempt - 1} 回）  discrepancy {qmc.discrepancy(u):.5f}")
+    print(f"{args.tag}: {len(add)} 点（seed {args.seed}、継ぎ足し {attempt - 1} 回）  discrepancy {qmc.discrepancy(u):.5f}")
     for k, col in zip(KEYS, x.T):
         print(f"  {k:5s} {col.min() / 100:.2f}-{col.max() / 100:.2f} mm  水準数 {len(set(col))}")
     print(f"計算時間の見積り: {len(add) * MINUTES_PER_RUN / 60:.1f} 時間（{MINUTES_PER_RUN} 分/件）")

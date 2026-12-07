@@ -28,7 +28,8 @@ $PriorityPhases = @()
 # without this the dry run finds nothing left and the task removes itself.
 # 2026-11-25: test_spec is done (80/80); next is adapt1 (select_adaptive.py, 20 points).
 # 2026-12-06: adapt1 is done; next is reserve (add_reserve.py, 200 points, spare FDTD data).
-$Sets = @("reserve")
+# 2026-12-07: reserve is done (200/200); next is reserve2 (add_reserve.py --tag reserve2, 200 more points over the whole box).
+$Sets = @("reserve2")
 $SetArgs = if ($Sets.Count) { @("--set") + $Sets } else { @() }
 $SetArg  = $SetArgs -join " "
 
