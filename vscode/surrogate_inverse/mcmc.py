@@ -242,6 +242,8 @@ def main():
     ap.add_argument("--keep", type=int, default=2000, help="点ごとに保存するサンプル数")
     ap.add_argument("--h-split", type=float, default=0.07)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--sigma-scale", type=float, default=1.0, help="GPR の σ の倍率 k（calib_sigma.py）。1 以外は出力に _k<k> が付く")
+    ap.add_argument("--min-d", type=float, default=None, help="真の d がこれ以上の点だけ（観測の乱数は 80 点のときと同じ）")
     ap.add_argument("--plot-only", action="store_true")
     ap.add_argument("--sampler", default="emcee", choices=["emcee", "own"],
                     help="own は emcee と同じ stretch move の自作版（出力に _own が付く）")
@@ -249,15 +251,19 @@ def main():
     if a.sampler == "emcee" and emcee is None:
         raise SystemExit("emcee が無い。pip install emcee するか --sampler own を使う")
     suf = "" if a.sampler == "emcee" else "_own"
+    if a.sigma_scale != 1.0:
+        suf += f"_k{a.sigma_scale:g}"
+    if a.min_d is not None:
+        suf += f"_dmin{a.min_d:g}"
 
     sf = Surrogate(a.model)
     Sn = load_noise(a.model, a.noise)
-    obj = Objective(sf, Sn)
+    obj = Objective(sf, Sn, sigma_scale=a.sigma_scale)
     out = os.path.join(OUT_ROOT, a.model, "synthetic_test_spec")
     os.makedirs(out, exist_ok=True)
     csv_path = os.path.join(out, f"mcmc_{a.case}{suf}.csv")
     npz_path = os.path.join(out, f"mcmc_{a.case}{suf}.npz")
-    meta = (f"モデル {a.model}  Σ_noise {a.noise}  Σ_surrogate あり  観測 {a.case}  事前分布 (p, w, d) の箱で一様\n"
+    meta = (f"モデル {a.model}  Σ_noise {a.noise}  Σ_surrogate あり（σ × {a.sigma_scale:g}）  観測 {a.case}  事前分布 (p, w, d) の箱で一様\n"
             f"{'emcee ' + emcee.__version__ if a.sampler == 'emcee' else '自作'} stretch move: ウォーカー {a.walkers}、{a.steps} ステップから 50τ に届くまで {a.steps} ずつ延長（上限 {a.max_steps}）、"
             f"バーンイン max({a.burn}, 3τ)")
 
@@ -273,10 +279,12 @@ def main():
                           for i, c in enumerate(c_true)])
         else:
             C = c_true
-        n = a.limit or len(C)
+        idx = [i for i in range(len(C)) if a.min_d is None or P_true[i, 2] >= a.min_d]
+        idx = idx[:a.limit] if a.limit else idx
+        n = len(idx)
         rows, S = [], []
         t0 = time.time()
-        for i in range(n):
+        for j, i in enumerate(idx):
             rng = np.random.default_rng(2000 + i)
             chain, acc, burn = run_one(obj, C[i], rng, a.walkers, a.steps, seed=i, sampler=a.sampler,
                                        burn=a.burn, max_steps=a.max_steps)
@@ -294,7 +302,7 @@ def main():
             rows.append(row)
             S.append(thin_samples(chain, burn, a.keep, rng))
             hit = all(row[f"{v}_lo95"] <= row[f"{v}_true"] <= row[f"{v}_hi95"] for v in VARS)
-            print(f"[{i + 1}/{n}] {names[i]}  d {P_true[i, 2]:.2f}  τ {tau.max():.0f}  採択 {acc.mean():.2f}  "
+            print(f"[{j + 1}/{n}] {names[i]}  d {P_true[i, 2]:.2f}  τ {tau.max():.0f}  採択 {acc.mean():.2f}  "
                   f"{len(chain)} 歩  当たり {'○' if hit else '×'}  幅 p {q[2,0]-q[0,0]:.3f} w {q[2,1]-q[0,1]:.3f} d {q[2,2]-q[0,2]:.3f}"
                   f"  （{time.time() - t0:.0f} s）", flush=True)
         with open(csv_path, "w", encoding="utf-8", newline="") as fh:

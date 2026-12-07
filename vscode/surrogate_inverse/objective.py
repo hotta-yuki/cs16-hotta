@@ -15,8 +15,9 @@ from scipy.stats import qmc
 
 
 class Objective:
-    def __init__(self, sf, Sn, use_surrogate_var=True):
-        self.sf, self.Sn, self.use_sv = sf, np.asarray(Sn), use_surrogate_var
+    def __init__(self, sf, Sn, use_surrogate_var=True, sigma_scale=1.0):
+        # sigma_scale: GPR の σ を k 倍する（calib_sigma.py。1 なら従来どおり）
+        self.sf, self.Sn, self.use_sv, self.k = sf, np.asarray(Sn), use_surrogate_var, float(sigma_scale)
         self.lo, self.hi = sf.lo, sf.hi
 
     def to_mm(self, U):
@@ -29,7 +30,7 @@ class Objective:
         S = np.broadcast_to(self.Sn, (len(r),) + self.Sn.shape).copy()
         if self.use_sv:
             idx = np.arange(self.Sn.shape[0])
-            S[:, idx, idx] += s ** 2
+            S[:, idx, idx] += (self.k * s) ** 2
         L = np.linalg.cholesky(S)
         y = np.linalg.solve(L, r[..., None])[..., 0]
         q = (y ** 2).sum(-1)
