@@ -25,7 +25,8 @@
      eps_R = ||R_pred - R|| / ||R||                       実験 R のばらつきと比べる
    PCA の打ち切り誤差（J 成分で復元しただけの誤差）も並べ、回帰の誤差と分けて見る
 
-出力（vscode/surrogate/tmp_output/gpr/<train>_J<J>[_<inputs>]/。pwd のときは接尾辞なし）
+出力（vscode/surrogate/tmp_output/gpr/<train>_J<J>[_<inputs>]/。pwd のときは接尾辞なし。
+      --out-root を付けると features/ をそこから読み、<out-root>/gpr/ に書く）
     summary.txt       まずこれを読む。長さスケール、誤差、ノイズとの比較、点ごとの誤差
     model.joblib      逆推定（README 9）で使う学習済みモデル（sklearn の GPR 17 本。joblib.load で読む）
     model.npz         同じモデルのハイパーパラメータと PCA・正規化の情報（sklearn なしでも読める控え）
@@ -130,9 +131,13 @@ def main():
     ap.add_argument("--inputs", choices=list(INPUTS), default="invp_duty",
                     help="GPR の入力。pwd = (p, w, d)、invp = (1/p, w, d)、invp_duty = (1/p, w/p, d)、duty = (p, w/p, d)")
     ap.add_argument("--restarts", type=int, default=8, help="ハイパーパラメータ最適化の初期値の数 - 1")
+    ap.add_argument("--out-root", default=None,
+                    help="features/・gpr/ を置く場所。既定は --sim-dir と同じ。"
+                         "既存のモデルと分けたいときに指定する（例 tmp_output/train400）")
     args = ap.parse_args()
 
-    z = np.load(os.path.join(args.sim_dir, "features", args.train, "features.npz"))
+    root = args.out_root or args.sim_dir           # 波形は sim_dir から、features/・gpr/ は root から
+    z = np.load(os.path.join(root, "features", args.train, "features.npz"))
     freq, X_ref = z["freq"], z["X_ref"]
     t_ref = float(z["t_ref"]) if "t_ref" in z.files and np.isfinite(z["t_ref"]) else None
     K, J = len(freq), args.J
@@ -193,7 +198,7 @@ def main():
     cover_f = (np.abs(Z_pr - Z_te) <= 2 * S_pr_f).mean(0)
 
     suffix = "" if args.inputs == "pwd" else f"_{args.inputs}"
-    out = os.path.join(args.sim_dir, "gpr", f"{args.train}_J{J}{suffix}")
+    out = os.path.join(root, "gpr", f"{args.train}_J{J}{suffix}")
     os.makedirs(out, exist_ok=True)
 
     np.savez(os.path.join(out, "model.npz"),

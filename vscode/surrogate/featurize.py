@@ -21,7 +21,7 @@
 
 コード中の H は Notion の R と同じもの。
 
-出力（vscode/surrogate/tmp_output/features/<tag>/）
+出力（vscode/surrogate/tmp_output/features/<tag>/。--out-root を付けると <out-root>/features/<tag>/）
     features.npz      params[mm], names, freq, H, X, PCA（mean, components, 寄与率）
     summary.txt       窓・帯域・寄与率の表（まずこれを読む）
     spectra.png       |R| と位相を pitch / width / depth で色分け
@@ -283,6 +283,9 @@ def main():
                     help="既定は phase 1（train の最初の 60 点）")
     ap.add_argument("--sim-dir", default=os.path.join(HERE, "tmp_output"))
     ap.add_argument("--tag", default=None, help="出力サブディレクトリ名")
+    ap.add_argument("--out-root", default=None,
+                    help="features/・gpr/ を置く場所。既定は --sim-dir と同じ。"
+                         "既存のモデルと分けたいときに指定する（例 tmp_output/train400）")
     ap.add_argument("--first", type=int, default=None,
                     help="選んだ行を order 順に並べて先頭 N 件だけ使う（学習曲線 60/100/160/180 点用）。"
                          "order_design.py の巡回順なので、先頭 N 件も空間をほぼ均等に埋める")
@@ -334,7 +337,7 @@ def main():
     tag = args.tag or ("_".join(args.set) + "_ph" + "".join(map(str, args.phase))
                        + (f"_first{args.first}" if args.first else "")
                        + ("_refpeak" if args.peak == "smooth" else ""))
-    out = os.path.join(args.sim_dir, "features", tag)
+    out = os.path.join(args.out_root or args.sim_dir, "features", tag)
     os.makedirs(out, exist_ok=True)
 
     np.savez(os.path.join(out, "features.npz"),

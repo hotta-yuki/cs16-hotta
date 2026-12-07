@@ -101,6 +101,8 @@ def main():
     ap.add_argument("--model", default="train_ph14_adapt1_refpeak_J17_invp_duty",  # 2026-11-26 から 200 点（旧 180 点は train_ph14_first180_refpeak_J17_invp_duty）
                     help="tmp_output/gpr/ の下のモデルのディレクトリ")
     ap.add_argument("--sim-dir", default=os.path.join(HERE, "tmp_output"))
+    ap.add_argument("--out-root", default=None,
+                    help="features/・gpr/ のある場所。既定は --sim-dir と同じ（train_gpr.py の --out-root と合わせる）")
     ap.add_argument("--set", nargs="+", default=["test"],
                     help="(A) のテストに使う design.csv の集合。test_spec = 試験体の範囲だけの 80 点")
     ap.add_argument("--phase", nargs="+", type=int, default=None,
@@ -109,12 +111,13 @@ def main():
     if args.phase is None:
         args.phase = [6] if args.set == ["test_spec"] else [2, 5]
 
-    mdir = os.path.join(args.sim_dir, "gpr", args.model)
+    root = args.out_root or args.sim_dir
+    mdir = os.path.join(root, "gpr", args.model)
     mz = np.load(os.path.join(mdir, "model.npz"))
     jb = joblib.load(os.path.join(mdir, "model.joblib"))
     models, kind, J = jb["models"], jb["inputs"], jb["J"]
     train = args.model.split("_J")[0]
-    fz = np.load(os.path.join(args.sim_dir, "features", train, "features.npz"))
+    fz = np.load(os.path.join(root, "features", train, "features.npz"))
     freq, X_ref = fz["freq"], fz["X_ref"]
     t_ref = float(fz["t_ref"]) if "t_ref" in fz.files and np.isfinite(fz["t_ref"]) else None
     K = len(freq)
