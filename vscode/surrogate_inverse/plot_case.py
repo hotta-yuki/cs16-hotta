@@ -21,7 +21,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from forward import DEFAULT_MODEL, SIM_DIR, SURR, Surrogate  # noqa: E402
+from forward import DEFAULT_MODEL, SIM_DIR, SURR, Surrogate, model_root  # noqa: E402
 from noise import OUT_ROOT  # noqa: E402
 from noise import load as load_noise  # noqa: E402
 from objective import Objective  # noqa: E402
@@ -136,7 +136,7 @@ def main():
     # ---- landscape（観測 = FDTD 波形の係数そのもの）
     sf = Surrogate(a.model)
     obj = Objective(sf, load_noise(a.model, a.noise), use_surrogate_var="nosv" not in a.tag)
-    fz = np.load(os.path.join(SIM_DIR, "features", a.model.split("_J")[0], "features.npz"))
+    fz = np.load(os.path.join(model_root(a.model), "features", a.model.split("_J")[0], "features.npz"))
     t_ref = float(fz["t_ref"]) if "t_ref" in fz.files and np.isfinite(fz["t_ref"]) else None
     la = SimpleNamespace(design=os.path.join(SURR, "design.csv"), set=["test_spec"], phase=[6], sim_dir=SIM_DIR)
     names, _, X = load_set(la, fz, sf.freq, sf.X_ref, t_ref)

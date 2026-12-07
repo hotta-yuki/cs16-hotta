@@ -31,14 +31,27 @@ DEFAULT_MODEL = "train_ph14_adapt1_refpeak_J17_invp_duty"
 SIM_DIR = os.path.join(SURR, "tmp_output")
 
 
+def model_root(model, sim_dir=SIM_DIR):
+    """gpr/<model>/ と features/ のある場所。既定の sim_dir に無ければ、その 1 段下
+    （train_gpr.py --out-root で分けたもの。例 tmp_output/train400/）を探す。"""
+    if os.path.isdir(os.path.join(sim_dir, "gpr", model)):
+        return sim_dir
+    hits = [os.path.join(sim_dir, d) for d in sorted(os.listdir(sim_dir))
+            if os.path.isdir(os.path.join(sim_dir, d, "gpr", model))]
+    if len(hits) != 1:
+        raise SystemExit(f"モデル {model} が {sim_dir} に見つからない（候補 {len(hits)} 件）")
+    return hits[0]
+
+
 class Surrogate:
     def __init__(self, model=DEFAULT_MODEL, sim_dir=SIM_DIR):
-        mdir = os.path.join(sim_dir, "gpr", model)
+        root = model_root(model, sim_dir)   # 波形の場所（sim_dir）とは別のことがある
+        mdir = os.path.join(root, "gpr", model)
         mz = np.load(os.path.join(mdir, "model.npz"))
         jb = joblib.load(os.path.join(mdir, "model.joblib"))
         self.models, self.kind, self.J = jb["models"], jb["inputs"], jb["J"]
         train = model.split("_J")[0]
-        fz = np.load(os.path.join(sim_dir, "features", train, "features.npz"))
+        fz = np.load(os.path.join(root, "features", train, "features.npz"))
         self.freq = fz["freq"]
         self.X_ref = fz["X_ref"]          # 平滑面の D（eps_D の重み）
         self.K = len(self.freq)

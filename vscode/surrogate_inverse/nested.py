@@ -33,7 +33,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dynesty  # noqa: E402
-from forward import DEFAULT_MODEL, SIM_DIR, SURR, Surrogate  # noqa: E402
+from forward import DEFAULT_MODEL, SIM_DIR, SURR, Surrogate, model_root  # noqa: E402
 from mcmc import VARS  # noqa: E402
 from noise import OUT_ROOT  # noqa: E402
 from noise import load as load_noise  # noqa: E402
@@ -126,7 +126,7 @@ def main():
     npz_path = os.path.join(out, f"nested_{a.case}.npz")
 
     if not a.plot_only:
-        fz = np.load(os.path.join(SIM_DIR, "features", a.model.split("_J")[0], "features.npz"))
+        fz = np.load(os.path.join(model_root(a.model), "features", a.model.split("_J")[0], "features.npz"))
         t_ref = float(fz["t_ref"]) if "t_ref" in fz.files and np.isfinite(fz["t_ref"]) else None
         la = SimpleNamespace(design=os.path.join(SURR, "design.csv"), set=["test_spec"], phase=[6], sim_dir=SIM_DIR)
         names, P_true, X = load_set(la, fz, sf.freq, sf.X_ref, t_ref)

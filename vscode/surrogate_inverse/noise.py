@@ -28,7 +28,7 @@ from sklearn.covariance import LedoitWolf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from forward import DEFAULT_MODEL, Surrogate  # noqa: E402  （../surrogate を path に入れる）
+from forward import DEFAULT_MODEL, Surrogate, model_root  # noqa: E402  （../surrogate を path に入れる）
 from featurize import load_scope, spectrum  # noqa: E402
 from reconstruct import EXP_DIR, EXP_INDEX, FLAT_DIR, FLAT_IDX  # noqa: E402
 
@@ -71,8 +71,7 @@ def main():
     diag = np.diag(np.diag(full))
 
     # 比較用: 学習データの係数の広がりと、GPR の予測 σ（学習点の中心付近）
-    fz = np.load(os.path.join(HERE, "..", "surrogate", "tmp_output", "features",
-                              a.model.split("_J")[0], "features.npz"))
+    fz = np.load(os.path.join(model_root(a.model), "features", a.model.split("_J")[0], "features.npz"))
     c_tr = sf.project(fz["X"])
     rng = np.random.default_rng(0)                  # 学習点そのものでは σ ≈ 0 なので、箱の中のランダムな点で
     _, s_gp = sf.coef(sf.lo + rng.random((2000, 3)) * (sf.hi - sf.lo))
