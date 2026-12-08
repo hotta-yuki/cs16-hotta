@@ -1,0 +1,118 @@
+\documentclass{jarticle}
+\usepackage[dvipdfmx]{graphicx}
+\usepackage{amsmath,amssymb}
+\topmargin       -10.0mm
+\oddsidemargin   -0.4mm
+\evensidemargin  -0.4mm
+\headheight       0.0mm
+\headsep          0.0mm
+\footskip        10.0mm
+%
+\textheight     260.0mm
+\textwidth      170.0mm
+%
+\setlength{\parindent}{1zw}
+%
+\usepackage{multirow}
+\usepackage{wrapfig}
+\makeatletter
+\def \fgcaption{\def \@captype{figure} \caption}
+\def \tbcaption{\def \@captype{table} \caption}
+\makeatother
+\def \figurename{Fig.}
+\def \tablename{Table}
+%
+\def\topfraction{.99}
+\def\bottomfraction{.99}
+\def\textfraction{.01}
+\def\floatpagefraction{.99}
+%
+\pagestyle{empty}
+%
+\begin{document}
+%
+\begin{center}
+ \begin{tabular}{|c|c|c|} \hline
+  \parbox{50mm}{\vspace{1mm} \centering{\Large\bf 2026/11/05}} &
+  \parbox{55mm}{\vspace{1mm} \centering{\Large\bf B4　堀田裕樹}} &
+  \parbox{50mm}{\vspace{1mm} \centering{\Large\bf No.~13}}
+  \\ [2mm] \hline
+%
+  \multicolumn{3}{|c|}{%
+   \parbox{155mm}{\centering\Large\bf
+    \vspace{1mm}
+    サロゲートモデル構築：特徴量化・PCA圧縮と復元誤差の評価
+   }
+  }
+  \\ [2mm] \hline\hline
+%
+  \multicolumn{3}{|c|}{%
+   \parbox{155mm}{\large\vspace{1mm}
+%
+    {\Large\bf 今週の進捗要点}
+%
+    \begin{itemize}
+     \item 教師データ60点の受信波形を，平滑面で正規化した複素スペクトルの特徴量（232次元）に変換した
+     \item PCAにより，累積寄与率99\%を15成分で達成した
+    \end{itemize}
+%
+   }
+  }
+  \\ [2mm] \hline
+ \end{tabular}
+\end{center}
+\par
+
+
+
+\section{PCA による圧縮}
+教師データ60点の特徴量を中心化し，主成分分析を行った．
+累積寄与率99\%は15成分（99.08\%）で達成した．
+
+\begin{table}[htbp]
+ \centering
+ \caption{累積寄与率と必要な主成分数（教師データ60点）}
+ \label{tab:pca}
+ \begin{tabular}{c|cccc} \hline
+  累積寄与率 & 90\% & 95\% & 99\% & 99.9\% \\ \hline
+  主成分数 $J$ & 7 & 10 & \textbf{15} & 21 \\ \hline
+ \end{tabular}
+\end{table}
+
+\section{圧縮・復元誤差の確認}
+教師データで求めた主成分を固定し，テストデータ20点を $J$ 成分で圧縮・復元した．
+寄与率99\%の15成分では，テスト誤差の中央値 0.030 は実験ノイズの中央値 0.078 を下回るが，最大は 0.363 であり
+20点中4点がノイズの中央値を超えた．
+
+\section{ピーク位置のずれ}
+
+\begin{figure}[htbp]
+ \centering
+ (a)\includegraphics[width=11cm]{../../vscode/surrogate/tmp_output/features/train_ph1/peak_shift_a.png}\\
+ (b)\includegraphics[width=11cm]{../../vscode/surrogate/tmp_output/features/train_ph1/peak_shift_b.png}\\
+ (c)\includegraphics[width=11cm]{../../vscode/surrogate/tmp_output/features/train_ph1/peak_shift_c.png}
+ \caption{ピーク位置のずれの比較（\texttt{kiritori2} で切り出した波形，横軸は切り出し開始からの時刻）．(a) ピークが正しく取れている例（$p=1.96$, $w=0.50$, $h=0.18$~mm），(b) ピークがずれた例（$p=1.14$, $w=0.48$, $h=0.30$~mm），(c) (b) と同じ波形を正しいピークで切り出した場合}
+ \label{fig:shift}
+\end{figure}
+
+\section{正しいピークでの再計算}
+シミュレーション波形のピークを，平滑面のピーク（7.33~$\mu$s）に最も近い正の山として切り出し，主成分分析をやり直した．
+教師データ60点のうち切り出し位置が変わったのは，Fig.~\ref{fig:shift}(b) の1点のみである．
+累積寄与率99\%は15成分（99.23\%）で達成した．
+
+\begin{table}[htbp]
+ \centering
+ \caption{累積寄与率と必要な主成分数（教師データ60点，正しいピークで切り出し）}
+ \label{tab:pca_ref}
+ \begin{tabular}{c|cccc} \hline
+  累積寄与率 & 90\% & 95\% & 99\% & 99.9\% \\ \hline
+  主成分数 $J$ & 6 & 9 & \textbf{15} & 20 \\ \hline
+ \end{tabular}
+\end{table}
+
+この主成分を固定し，テストデータ20点を $J$ 成分で圧縮・復元した．
+寄与率99\%の15成分では，テスト誤差の中央値 0.023 は実験ノイズの中央値 0.078 を下回るが，最大は 0.147 であり
+20点中2点がノイズの中央値を超えた．
+
+
+\end{document}
