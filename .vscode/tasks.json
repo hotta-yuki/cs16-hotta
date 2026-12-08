@@ -53,7 +53,7 @@
       "label": "Run Simulation Sweep",
       "detail": "simdata.csv の全パラメータ組み合わせで FDTD を実行する (19条件で約50分)",
       "type": "shell",
-      "command": "C:\\Users\\cs16\\anaconda3\\envs\\venv\\python.exe",
+      "command": "${env:USERPROFILE}\\anaconda3\\envs\\venv\\python.exe",
       "args": ["vscode/simulation/loop_UT_sim.py"],
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
@@ -63,7 +63,7 @@
       "label": "Check GPU (CuPy)",
       "detail": "CuPy と CUDA が正常に動くかを確認する",
       "type": "shell",
-      "command": "C:\\Users\\cs16\\anaconda3\\envs\\venv\\python.exe",
+      "command": "${env:USERPROFILE}\\anaconda3\\envs\\venv\\python.exe",
       "args": [
         "-c",
         "import cupy as cp; d=cp.cuda.Device(0); print('GPU :', cp.cuda.runtime.getDeviceProperties(0)['name'].decode()); print('cc  :', d.compute_capability); print('mem :', [x//2**20 for x in d.mem_info], 'MiB (free/total)'); print('calc:', (cp.arange(10)*2).sum()); print('fft :', abs(cp.fft.fft(cp.arange(8, dtype=cp.float64)))[0]); print('OK')"

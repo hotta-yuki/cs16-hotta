@@ -1,7 +1,7 @@
 {
   // VS Code / Antigravity 共通のワークスペース設定。
   // Python は必ず Anaconda の venv 環境を使う (base 環境だと CuPy が動かない)。
-  "python.defaultInterpreterPath": "C:\\Users\\cs16\\anaconda3\\envs\\venv\\python.exe",
+  "python.defaultInterpreterPath": "${env:USERPROFILE}\\anaconda3\\envs\\venv\\python.exe",
   "python.terminal.activateEnvironment": true,
 
   // LaTeX ソースは UTF-8 (BOM なし)。実験のスコープ CSV は SHIFT-JIS なので
