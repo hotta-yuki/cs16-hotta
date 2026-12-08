@@ -8,19 +8,27 @@ import sys
 # sourse_new_2のインポート
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import sourse_new_2 as sn2
+import data_paths as dp
 from naming import SIM_SHAPE
 
-input_dir = 'C:\\Users\\cs16\\lab\\vscode\\simulation\\tmp'
-output_dir = 'tmp_output/comparison_plots'
+# 入力は data_paths に解決させる。本体リポジトリ内の作業コピー（tmp_output/）と
+# 隣の lab-data/ のどちらに在っても拾える。詳細は AGENTS.md 11章。
+input_dirs = [dp.sim_csv_dir(), dp.sim_dir()]
+output_dir = dp.resolve('plots/comparison_plots', must_exist=False)
 os.makedirs(output_dir, exist_ok=True)
 
 # 比較対象のCSVファイルを取得（ソートして順番を固定）
 # 命名規則は AGENTS.md 7章。改名前の旧命名（sim_*.csv）も拾えるようにしておく。
-csv_files = sorted(glob.glob(os.path.join(input_dir, f'{SIM_SHAPE.lower()}_cupy_*.csv'))
-                   + glob.glob(os.path.join(input_dir, 'sim_*.csv')))
+# sim_csv/ と sim/ には同名・同内容のファイルが16件あるため、名前で重複を除く。
+_found = {}
+for _dir in input_dirs:
+    for _pat in (f'{SIM_SHAPE.lower()}_cupy_*.csv', 'sim_*.csv'):
+        for _path in glob.glob(os.path.join(_dir, _pat)):
+            _found.setdefault(os.path.basename(_path), _path)
+csv_files = [_found[k] for k in sorted(_found)]
 
 if not csv_files:
-    print(f"No simulation CSV files found in {input_dir}")
+    print(f"No simulation CSV files found in {input_dirs}")
     sys.exit()
 
 # 初期パルスを避けるための検索開始オフセット
@@ -51,10 +59,19 @@ for csv_file in csv_files:
         
         # kiritori2 を用いたカット
         # sourse_new_2 の定数 (left, right) を使用
+        # ★ FFT の周波数軸も kiritori2 の left/right も exp_dt 刻みを前提にしている。
+        # シミュレーションの生データは dt = 0.713 ns 刻みなので、先に実験の
+        # サンプリング間隔へ補間しておく。これを飛ばして make_fftdata に exp_dt を
+        # 渡すと、周波数軸が dt/exp_dt = 1.4257 倍に伸びる。
+        # 順序は sourse_new_2.select_pitch_and_image() と同じ：補間 → 切り出し → FFT。
+        waveform = sn2.interpolate_sim_one(waveform)
+
         sliced_waveform = sn2.kiritori2(waveform[search_offset:], sn2.left, sn2.right)
             
         # 波形のプロット（重ね書き）
-        x_axis = np.arange(len(sliced_waveform))
+        # 切り出し窓の先頭を 0 とした相対時刻 [us]。kiritori2 はピーク中心で
+        # 切るので絶対時刻は復元できない。
+        x_axis = np.arange(len(sliced_waveform)) * sn2.exp_dt * 1e6
         ax_wave.plot(x_axis, sliced_waveform, label=label, alpha=0.7, linewidth=1)
         
         # FFTの計算とプロット（重ね書き）
@@ -66,7 +83,7 @@ for csv_file in csv_files:
 
 # 波形プロットの整形
 ax_wave.set_title("Waveform Comparison")
-ax_wave.set_xlabel("Index")
+ax_wave.set_xlabel("Time [us] (from cut start)")
 ax_wave.set_ylabel("Amplitude")
 ax_wave.grid(True)
 # 凡例が多い場合は外側に配置

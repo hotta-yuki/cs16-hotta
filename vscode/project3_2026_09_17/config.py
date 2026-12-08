@@ -169,6 +169,7 @@ output_dir   = os.path.join(doc_path, "tmp_output")        # sourse_new_2 系の
 # lab/ 配下の作業ディレクトリ（lab-data と同期される。AGENTS.md 11章）
 TMP_OUTPUT_DIR  = os.path.join(REPO_ROOT, "tmp_output")
 SIM_OUT_DIR     = os.path.join(TMP_OUTPUT_DIR, "sim")                 # FDTD 波形 CSV の出力先
+SIM_CSV_DIR     = os.path.join(TMP_OUTPUT_DIR, "sim_csv")             # depth 掃引ぶんの既存 CSV。出力先ではないが既計算の判定に要る
 COMPARE_OUT_DIR = os.path.join(TMP_OUTPUT_DIR, "comparison_plots")    # 比較プロットの出力先
 ANIM_OUT_DIR    = os.path.join(TMP_OUTPUT_DIR, "animation")           # アニメーションの出力先
 DATA_SIM_DIR    = os.path.join(REPO_ROOT, "data", "simdata_out")      # 確定した計算結果の置き場

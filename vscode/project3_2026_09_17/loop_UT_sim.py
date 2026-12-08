@@ -8,7 +8,7 @@ import itertools
 import os
 
 import UT_FlawVariation_Sim
-from config import DATA_SIM_DIR, SIMDATA_CSV, SIM_OUT_DIR
+from config import DATA_SIM_DIR, SIMDATA_CSV, SIM_CSV_DIR, SIM_OUT_DIR
 from naming import SIM_SHAPE, sim_csv_name
 
 
@@ -70,11 +70,21 @@ def main():
     print(f"\nTotal simulations to run: {total}")
 
     for i, (w, p, d) in enumerate(combinations):
+        # 幅がピッチ以上だと溝が繋がって周期構造にならない。geometry.isfree() の
+        # mn_nf = int((f_pitch - f_width) / mesh_length) が 0 や負になり、
+        # 「溝を彫った板」ではなく「薄くなった板」を計算してしまう。
+        if w >= p:
+            print(f"\n[{i+1}/{total}] Skipping: width {w} >= pitch {p}")
+            continue
+
         # ファイル名の生成と存在確認
         # 命名規則は AGENTS.md 7章（先輩リポジトリと共通）
         filename = sim_csv_name(SIM_SHAPE, p, w, d)
+        # SIM_CSV_DIR も見る。depth 掃引ぶんの既計算はこちらに入っており、
+        # 外すと 48 件を再計算して 2 時間ぶん無駄になる（2026-10-07）。
         check_paths = [
             os.path.join(SIM_OUT_DIR, filename),
+            os.path.join(SIM_CSV_DIR, filename),
             os.path.join(DATA_SIM_DIR, filename),
         ]
 

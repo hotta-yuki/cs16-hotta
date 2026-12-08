@@ -133,7 +133,7 @@ def select_pitch_and_image_wavy(pitch, depth_list):
     freq     = np.zeros((len(depth_list), len(freq_ref)))
     for i in range(len(depth_list)):
         sim_data[i] = np.loadtxt(sim_csv_path(pitch, depth_list[i]))
-        yf[i], freq[i] = make_fftdata(
+        yf[i], freq[i] = make_fftdata_wavy(
             kiritori2(interpolate_sim_one(sim_data[i])[SIM_SKIP:], left, right), exp_dt)
 
     plt.rcParams["font.size"] = 14
@@ -160,9 +160,9 @@ def select_pitch_and_image_exp_wavy(pitch, depth_list):
 
     注意
     ----
-    参照 (yf_ref) は make_fftdata_wavy で波数軸を計算しているが、
-    各 depth の yf は make_fftdata (rfft) で計算している。
-    x 軸に freq_ref (波数) を使っているため、yf との長さが合わない場合がある。
+    参照も各 depth も make_fftdata_wavy (fft, fft_N 点) で揃えること。
+    make_fftdata は rfft で fft_N//2+1 点しか返さないので、混ぜると
+    yf への代入が ValueError になる（2026-10-08 修正）。
     """
     sim_data_ref, _ = import_data(0, 0)
     yf_ref, freq_ref = make_fftdata_wavy(kiritori2(sim_data_ref, left, right), exp_dt)
@@ -172,7 +172,7 @@ def select_pitch_and_image_exp_wavy(pitch, depth_list):
     freq     = np.zeros((len(depth_list), len(freq_ref)))
     for i in range(len(depth_list)):
         sim_data[i], _ = import_data(pitch, depth_list[i])
-        yf[i], freq[i] = make_fftdata(kiritori2(sim_data[i], left, right), exp_dt)
+        yf[i], freq[i] = make_fftdata_wavy(kiritori2(sim_data[i], left, right), exp_dt)
 
     plt.rcParams["font.size"] = 14
     plt.figure()

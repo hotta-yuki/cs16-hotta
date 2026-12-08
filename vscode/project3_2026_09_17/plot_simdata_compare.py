@@ -16,7 +16,7 @@ import pandas as pd
 
 from config import COMPARE_OUT_DIR, SIM_OUT_DIR, exp_dt, left, right, search_offset
 from naming import SIM_SHAPE
-from signal_utils import kiritori2, make_fftdata
+from signal_utils import interpolate_sim_one, kiritori2, make_fftdata
 
 # FFTのプロット範囲
 FFT_FREQ_MIN = 2000000
@@ -69,11 +69,21 @@ def main(argv=None):
             df = pd.read_csv(csv_file, header=None)
             waveform = df.iloc[:, 0].values
 
+            # ★ FFT の周波数軸も kiritori2 の left/right も exp_dt 刻みを前提に
+            # している。シミュレーションの生データは dt = 0.713 ns 刻みなので、
+            # 先に実験のサンプリング間隔へ補間しておく。これを飛ばして
+            # make_fftdata に exp_dt を渡すと、周波数軸が dt/exp_dt = 1.4257 倍
+            # に伸びる。順序は plotting.select_pitch_and_image() と同じ：
+            # 補間 → 切り出し → FFT。
+            waveform = interpolate_sim_one(waveform)
+
             # kiritori2 を用いたカット（切り出し幅は config の left / right）
             sliced_waveform = kiritori2(waveform[args.offset:], left, right)
 
             # 波形のプロット（重ね書き）
-            x_axis = np.arange(len(sliced_waveform))
+            # 切り出し窓の先頭を 0 とした相対時刻 [us]。kiritori2 はピーク中心
+            # で切るので絶対時刻は復元できない。
+            x_axis = np.arange(len(sliced_waveform)) * exp_dt * 1e6
             ax_wave.plot(x_axis, sliced_waveform, label=label, alpha=0.7, linewidth=1)
 
             # FFTの計算とプロット（重ね書き）
@@ -85,7 +95,7 @@ def main(argv=None):
 
     # 波形プロットの整形
     ax_wave.set_title("Waveform Comparison")
-    ax_wave.set_xlabel("Index")
+    ax_wave.set_xlabel("Time [us] (from cut start)")
     ax_wave.set_ylabel("Amplitude")
     ax_wave.grid(True)
     # 凡例が多い場合は外側に配置
